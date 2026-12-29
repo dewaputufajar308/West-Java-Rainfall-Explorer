@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Raw source archives and obsolete dataset packages
+SACA_indexRR.zip
+west_java_rainfall_dataset_package.zip
+Data Geo JSON.geojson
