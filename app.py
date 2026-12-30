@@ -213,24 +213,30 @@ st.markdown(
 if selected_page == "Ringkasan":
 
     st.markdown("## Ringkasan Curah Hujan Wilayah")
+
     st.write(
-        "Jelajahi data historis curah hujan di berbagai "
-        "kabupaten dan kota di Jawa Barat."
+        "Jelajahi persebaran dan karakteristik curah hujan "
+        "di kabupaten/kota Provinsi Jawa Barat selama periode 2021–2025."
     )
 
     # -----------------------------------------------------
-    # DATA PREPARATION
+    # PERSIAPAN DATA
     # -----------------------------------------------------
 
     valid = df.dropna(subset=["rainfall_mm"]).copy()
 
     station_average = (
-        valid.groupby(["district", "station_id"], as_index=False)
-        ["rainfall_mm"].mean()
+        valid.groupby(
+            ["district", "station_id"],
+            as_index=False
+        )["rainfall_mm"].mean()
     )
 
     regional_average = (
-        station_average.groupby("district", as_index=False)
+        station_average.groupby(
+            "district",
+            as_index=False
+        )
         .agg(
             average_rainfall_mm=("rainfall_mm", "mean"),
             station_count=("station_id", "nunique")
@@ -239,339 +245,449 @@ if selected_page == "Ringkasan":
 
     completeness = len(valid) / len(df) * 100
 
+    # Urutkan wilayah berdasarkan rata-rata curah hujan
+    ranking_all = regional_average.sort_values(
+        "average_rainfall_mm",
+        ascending=False
+    )
+
+    highest = ranking_all.iloc[0]
+    lowest = ranking_all.iloc[-1]
+
+    rainfall_difference = (
+        highest["average_rainfall_mm"]
+        - lowest["average_rainfall_mm"]
+    )
+
     # -----------------------------------------------------
-    # KPI CARDS
+    # INDIKATOR UTAMA
     # -----------------------------------------------------
+
+    st.markdown("### Gambaran Umum Data")
 
     col1, col2, col3, col4 = st.columns(4)
 
-    col1.metric(
-        "Stasiun Pengamatan",
-        f"{df['station_id'].nunique():,}"
-    )
+    with col1:
+        st.metric(
+            "Jumlah Stasiun",
+            f"{df['station_id'].nunique():,}"
+        )
 
-    col2.metric(
-        "Kabupaten / Kota",
-        f"{df['district'].nunique():,}"
-    )
+    with col2:
+        st.metric(
+            "Kabupaten/Kota",
+            f"{df['district'].nunique():,}"
+        )
 
-    col3.metric(
-        "Data Bulanan Valid",
-        f"{len(valid):,}"
-    )
+    with col3:
+        st.metric(
+            "Observasi Valid",
+            f"{len(valid):,}"
+        )
 
-    col4.metric(
-        "Kelengkapan Data",
-        f"{completeness:.1f}%"
-    )
+    with col4:
+        st.metric(
+            "Kelengkapan Data",
+            f"{completeness:.1f}%"
+        )
 
     st.markdown("---")
 
     # -----------------------------------------------------
-    # MAP AND REGIONAL RANKING
+    # BAGIAN VISUALISASI DAN PANEL INSIGHT
     # -----------------------------------------------------
 
-    map_col, ranking_col = st.columns([1.65, 1])
-
-    with map_col:
-
-        st.markdown("### Sebaran Curah Hujan per Wilayah")
-
-        # Join regional statistics to GeoJSON features
-        map_data = regional_average.set_index("district")
-
-        map_geojson = json.loads(json.dumps(geojson))
-
-        for feature in map_geojson["features"]:
-            district_name = feature["properties"].get("wadmkk")
-
-            if district_name in map_data.index:
-                row = map_data.loc[district_name]
-
-                feature["properties"]["average_rainfall_mm"] = (
-                    float(row["average_rainfall_mm"])
-                )
-
-                feature["properties"]["station_count"] = (
-                    int(row["station_count"])
-                )
-            else:
-                feature["properties"]["average_rainfall_mm"] = None
-                feature["properties"]["station_count"] = 0
-
-        fig_map = px.choropleth_mapbox(
-            regional_average,
-            geojson=map_geojson,
-            locations="district",
-            featureidkey="properties.wadmkk",
-            color="average_rainfall_mm",
-            color_continuous_scale="Blues",
-            mapbox_style="carto-positron",
-            zoom=6.7,
-            center={"lat": -6.85, "lon": 107.6},
-            opacity=0.75,
-            hover_name="district",
-            hover_data={
-                "average_rainfall_mm": ":.1f",
-                "station_count": True,
-                "district": False
-            },
-            labels={
-                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
-                "station_count": "Stasiun Pengamatan"
-            }
-        )
-
-        # Display administrative boundaries, including regions without data
-        fig_map.update_traces(
-            marker_line_width=1,
-            marker_line_color="white"
-        )
-
-        fig_map.update_layout(
-            template="plotly_white",
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            height=570,
-            margin=dict(l=0, r=0, t=10, b=0),
-            coloraxis_colorbar=dict(
-                title=dict(
-                    text="Curah Hujan (mm)",
-                    font=dict(color="#142B45", size=13)
-                ),
-                tickfont=dict(color="#475569", size=11),
-                outlinewidth=0
-            ),
-            font=dict(
-                family="Arial",
-                color="#142B45",
-                size=12
-            )
-        )
-
-        fig_map.update_layout(
-            font_color="#142B45",
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF"
-        )
-
-        st.plotly_chart(
-            fig_map,
-            use_container_width=True
-        )
-
-        st.caption(
-            "Rata-rata wilayah dihitung dengan terlebih dahulu menghitung "
-            "rata-rata observasi bulanan valid pada setiap stasiun, kemudian "
-            "merata-ratakannya antarstasiun. Wilayah tanpa stasiun terpilih tidak memiliki data."
-        )
-
-    with ranking_col:
-
-        st.markdown("### 10 Wilayah dengan Curah Hujan Tertinggi")
-
-        ranking = regional_average.sort_values(
-            "average_rainfall_mm",
-            ascending=False
-        ).head(10).sort_values(
-            "average_rainfall_mm",
-            ascending=True
-        )
-
-        fig_rank = px.bar(
-            ranking,
-            x="average_rainfall_mm",
-            y="district",
-            orientation="h",
-            text="average_rainfall_mm",
-            color="average_rainfall_mm",
-            color_continuous_scale="Blues",
-            labels={
-                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
-                "district": "Kabupaten/Kota"
-            }
-        )
-
-        fig_rank.update_traces(
-            texttemplate="%{text:.1f}",
-            textposition="outside",
-            cliponaxis=False
-        )
-
-        fig_rank.update_layout(
-            template="plotly_white",
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            height=570,
-            showlegend=False,
-            coloraxis_showscale=False,
-            margin=dict(l=0, r=35, t=10, b=35),
-            yaxis_title=None,
-            xaxis_title="Rata-rata Curah Hujan (mm)",
-            font=dict(
-                family="Arial",
-                color="#142B45",
-                size=12
-            ),
-            xaxis=dict(
-                title_font=dict(color="#142B45", size=13),
-                tickfont=dict(color="#475569", size=11),
-                showgrid=True,
-                gridcolor="#E2E8F0",
-                zeroline=False
-            ),
-            yaxis=dict(
-                tickfont=dict(color="#142B45", size=11),
-                showgrid=False,
-                automargin=True
-            )
-        )
-
-        st.plotly_chart(
-            fig_rank,
-            use_container_width=True
-        )
-
-    # -----------------------------------------------------
-    # DATA INTERPRETATION
-    # -----------------------------------------------------
-
-    highest = regional_average.loc[
-        regional_average["average_rainfall_mm"].idxmax()
-    ]
-
-    st.markdown("### Temuan Utama")
-
-    st.success(
-        f"**{highest['district']}** memiliki rata-rata curah hujan tertinggi "
-        f"di antara wilayah yang memiliki stasiun pengamatan terpilih, yaitu "
-        f"**{highest['average_rainfall_mm']:.1f} mm** selama periode 2021–2025."
+    main_col, insight_col = st.columns(
+        [2.5, 1],
+        gap="large"
     )
 
+    with main_col:
+
+        map_col, ranking_col = st.columns(
+            [1.5, 1],
+            gap="medium"
+        )
+
+        # -------------------------------------------------
+        # PETA PERSEBARAN CURAH HUJAN
+        # -------------------------------------------------
+
+        with map_col:
+
+            st.markdown("### Sebaran Curah Hujan per Wilayah")
+
+            map_data = regional_average.set_index("district")
+
+            map_geojson = json.loads(json.dumps(geojson))
+
+            for feature in map_geojson["features"]:
+
+                district_name = feature["properties"].get("wadmkk")
+
+                if district_name in map_data.index:
+
+                    row = map_data.loc[district_name]
+
+                    feature["properties"]["average_rainfall_mm"] = (
+                        float(row["average_rainfall_mm"])
+                    )
+
+                    feature["properties"]["station_count"] = (
+                        int(row["station_count"])
+                    )
+
+                else:
+
+                    feature["properties"]["average_rainfall_mm"] = None
+                    feature["properties"]["station_count"] = 0
+
+            fig_map = px.choropleth_mapbox(
+                regional_average,
+                geojson=map_geojson,
+                locations="district",
+                featureidkey="properties.wadmkk",
+                color="average_rainfall_mm",
+                color_continuous_scale="Blues",
+                mapbox_style="carto-positron",
+                zoom=6.7,
+                center={
+                    "lat": -6.85,
+                    "lon": 107.6
+                },
+                opacity=0.80,
+                hover_name="district",
+                hover_data={
+                    "average_rainfall_mm": ":.1f",
+                    "station_count": True,
+                    "district": False
+                },
+                labels={
+                    "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
+                    "station_count": "Jumlah Stasiun"
+                }
+            )
+
+            fig_map.update_traces(
+                marker_line_width=1,
+                marker_line_color="white"
+            )
+
+            fig_map.update_layout(
+                template="plotly_white",
+                font=dict(color="#1E293B"),
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                height=570,
+                margin=dict(
+                    l=0,
+                    r=0,
+                    t=10,
+                    b=0
+                ),
+                coloraxis_colorbar=dict(
+                    title="Curah Hujan (mm)",
+                    tickfont=dict(color="#1E293B"),
+                    title_font=dict(color="#1E293B")
+                )
+            )
+
+            st.plotly_chart(
+                fig_map,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Warna biru yang semakin gelap menunjukkan "
+                "rata-rata curah hujan yang semakin tinggi. "
+                "Wilayah tanpa stasiun terpilih tidak memiliki data."
+            )
+
+        # -------------------------------------------------
+        # GRAFIK PERINGKAT WILAYAH
+        # -------------------------------------------------
+
+        with ranking_col:
+
+            st.markdown("### 10 Wilayah dengan Curah Hujan Tertinggi")
+
+            ranking = (
+                regional_average
+                .sort_values(
+                    "average_rainfall_mm",
+                    ascending=False
+                )
+                .head(10)
+                .sort_values(
+                    "average_rainfall_mm",
+                    ascending=True
+                )
+            )
+
+            fig_rank = px.bar(
+                ranking,
+                x="average_rainfall_mm",
+                y="district",
+                orientation="h",
+                text="average_rainfall_mm",
+                color="average_rainfall_mm",
+                color_continuous_scale="Blues",
+                labels={
+                    "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
+                    "district": "Kabupaten/Kota"
+                }
+            )
+
+            fig_rank.update_traces(
+                texttemplate="%{text:.1f}",
+                textposition="outside",
+                cliponaxis=False,
+                textfont=dict(
+                    color="#1E293B",
+                    size=11
+                )
+            )
+
+            fig_rank.update_layout(
+                template="plotly_white",
+                font=dict(
+                    color="#1E293B",
+                    size=11
+                ),
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                height=570,
+                showlegend=False,
+                coloraxis_showscale=False,
+                margin=dict(
+                    l=5,
+                    r=35,
+                    t=10,
+                    b=45
+                ),
+                yaxis_title=None,
+                xaxis_title="Rata-rata Curah Hujan (mm)",
+                xaxis=dict(
+                    showgrid=True,
+                    gridcolor="#E5E7EB",
+                    zeroline=False
+                ),
+                yaxis=dict(
+                    tickfont=dict(
+                        color="#1E293B"
+                    )
+                )
+            )
+
+            st.plotly_chart(
+                fig_rank,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Peringkat disusun berdasarkan rata-rata curah hujan "
+                "setiap kabupaten/kota selama 2021–2025."
+            )
+
+    # -----------------------------------------------------
+    # PANEL INSIGHT ANALISIS
+    # -----------------------------------------------------
+
+    with insight_col:
+
+        st.markdown("### Insight Analisis")
+
+        # Wilayah tertinggi
+        with st.container(border=True):
+
+            st.markdown("#### Curah Hujan Tertinggi")
+
+            st.markdown(
+                f"**{highest['district']}**"
+            )
+
+            st.markdown(
+                f"<h2 style='color:#1769AA; margin:4px 0;'>"
+                f"{highest['average_rainfall_mm']:.1f} mm"
+                f"</h2>",
+                unsafe_allow_html=True
+            )
+
+            st.caption(
+                f"Berdasarkan {int(highest['station_count'])} "
+                "stasiun pengamatan."
+            )
+
+            st.divider()
+
+            st.markdown("#### Curah Hujan Terendah")
+
+            st.markdown(
+                f"**{lowest['district']}**"
+            )
+
+            st.markdown(
+                f"<h2 style='color:#1769AA; margin:4px 0;'>"
+                f"{lowest['average_rainfall_mm']:.1f} mm"
+                f"</h2>",
+                unsafe_allow_html=True
+            )
+
+            st.caption(
+                f"Berdasarkan {int(lowest['station_count'])} "
+                "stasiun pengamatan."
+            )
+
+            st.divider()
+
+            st.markdown("#### Selisih Rata-rata")
+
+            st.metric(
+                "Perbedaan Curah Hujan",
+                f"{rainfall_difference:.1f} mm"
+            )
+
+            st.write(
+                f"**{highest['district']}** memiliki rata-rata "
+                f"curah hujan {rainfall_difference:.1f} mm lebih tinggi "
+                f"dibandingkan **{lowest['district']}**."
+            )
+
+        # -------------------------------------------------
+        # PETUNJUK MEMBACA VISUALISASI
+        # -------------------------------------------------
+
+        with st.container(border=True):
+
+            st.markdown("#### Cara Membaca Grafik")
+
+            st.write(
+                "**Peta wilayah:** Warna biru yang lebih gelap "
+                "menunjukkan rata-rata curah hujan yang lebih tinggi."
+            )
+
+            st.write(
+                "**Grafik peringkat:** Menampilkan sepuluh "
+                "kabupaten/kota dengan rata-rata curah hujan tertinggi."
+            )
+
+            st.write(
+                "**Satuan:** Seluruh nilai curah hujan dinyatakan "
+                "dalam milimeter (mm)."
+            )
+
+    # -----------------------------------------------------
+    # CATATAN METODOLOGI
+    # -----------------------------------------------------
+
+    st.markdown("---")
+
     st.caption(
-        "Catatan: Perbandingan ini bersifat eksploratif berdasarkan rata-rata stasiun, "
-        "bukan estimasi curah hujan wilayah yang diperoleh melalui interpolasi spasial."
+        "Catatan metodologi: Rata-rata wilayah dihitung dengan "
+        "menghitung rata-rata observasi bulanan valid pada setiap "
+        "stasiun terlebih dahulu, kemudian merata-ratakannya "
+        "antarstasiun. Hasil ini merupakan perbandingan eksploratif "
+        "dan bukan estimasi curah hujan wilayah melalui interpolasi spasial."
     )
 
 # =========================================================
+
 # PAGE 2: REGIONAL COMPARISON
 # =========================================================
 
-if selected_page == "Perbandingan Wilayah":
+elif selected_page == "Perbandingan Wilayah":
+
+    # Ukuran teks pilihan wilayah diperbesar
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stSelectbox"] label {
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            color: #1E293B !important;
+        }
+
+        div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+            font-size: 16px !important;
+        }
+
+        div[data-testid="stSelectbox"] div[data-baseweb="select"] * {
+            font-size: 16px !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
 
     st.markdown("## Perbandingan Curah Hujan Antarwilayah")
-
     st.write(
         "Bandingkan rata-rata curah hujan antara dua "
         "kabupaten/kota di Jawa Barat pada periode yang dipilih."
     )
 
-    # -----------------------------------------------------
-    # FILTER PERBANDINGAN
-    # -----------------------------------------------------
-
+    # FILTER
     available_regions = sorted(
         df["district"].dropna().unique().tolist()
     )
 
-    filter_col1, filter_col2, filter_col3 = st.columns(3)
+    col1, col2, col3 = st.columns(3)
 
-    with filter_col1:
+    with col1:
         region_1 = st.selectbox(
             "Pilih Wilayah Pertama",
             available_regions,
-            index=0,
             key="comparison_region_1"
         )
 
-    with filter_col2:
+    with col2:
         region_2_options = [
-            region for region in available_regions
-            if region != region_1
+            r for r in available_regions if r != region_1
         ]
 
         region_2 = st.selectbox(
             "Pilih Wilayah Kedua",
             region_2_options,
-            index=0,
             key="comparison_region_2"
         )
 
-    with filter_col3:
+    with col3:
         selected_years = st.slider(
             "Rentang Tahun",
-            min_value=2021,
-            max_value=2025,
-            value=(2021, 2025),
-            step=1,
+            2021, 2025, (2021, 2025),
             key="comparison_years"
         )
 
-    # -----------------------------------------------------
-    # PERSIAPAN DATA
-    # -----------------------------------------------------
-
+    # DATA PREPARATION
     comparison_data = df[
         (df["district"].isin([region_1, region_2])) &
-        (df["year"].between(
-            selected_years[0],
-            selected_years[1]
-        ))
+        (df["year"].between(*selected_years))
     ].dropna(subset=["rainfall_mm"]).copy()
 
     if comparison_data.empty:
-
-        st.warning(
-            "Tidak terdapat data curah hujan valid "
-            "untuk pilihan wilayah dan periode tersebut."
-        )
+        st.warning("Tidak ada data valid untuk pilihan tersebut.")
 
     else:
-
-        # Hitung rata-rata setiap stasiun terlebih dahulu
         station_average = (
             comparison_data
-            .groupby(
-                ["district", "station_id"],
-                as_index=False
-            )
+            .groupby(["district", "station_id"], as_index=False)
             .agg(
                 average_rainfall_mm=("rainfall_mm", "mean"),
                 valid_months=("rainfall_mm", "count")
             )
         )
 
-        # Kemudian hitung rata-rata antarstasiun
         comparison_summary = (
             station_average
             .groupby("district", as_index=False)
             .agg(
-                average_rainfall_mm=(
-                    "average_rainfall_mm", "mean"
-                ),
+                average_rainfall_mm=("average_rainfall_mm", "mean"),
                 station_count=("station_id", "nunique"),
-                total_station_observations=(
-                    "valid_months", "sum"
-                )
+                total_observations=("valid_months", "sum")
             )
-        )
-
-        # Pastikan kedua wilayah tetap muncul
-        comparison_summary = (
-            comparison_summary
             .set_index("district")
             .reindex([region_1, region_2])
             .reset_index()
         )
-
-        # -------------------------------------------------
-        # METRIK PERBANDINGAN
-        # -------------------------------------------------
-
-        st.markdown("---")
-        st.markdown("### Ringkasan Perbandingan")
-
-        metric_col1, metric_col2, metric_col3 = st.columns(3)
 
         value_1 = comparison_summary.loc[
             comparison_summary["district"] == region_1,
@@ -583,148 +699,190 @@ if selected_page == "Perbandingan Wilayah":
             "average_rainfall_mm"
         ].iloc[0]
 
-        with metric_col1:
-            st.metric(
-                label=region_1,
-                value=(
-                    f"{value_1:.1f} mm"
-                    if pd.notna(value_1) else "Tidak tersedia"
-                )
-            )
+        # KPI
+        st.markdown("---")
+        st.markdown("### Ringkasan Perbandingan")
 
-        with metric_col2:
-            st.metric(
-                label=region_2,
-                value=(
-                    f"{value_2:.1f} mm"
-                    if pd.notna(value_2) else "Tidak tersedia"
-                )
-            )
+        m1, m2, m3 = st.columns(3)
 
-        with metric_col3:
-            if pd.notna(value_1) and pd.notna(value_2):
-                difference = abs(value_1 - value_2)
-
-                st.metric(
-                    label="Selisih Rata-rata",
-                    value=f"{difference:.1f} mm"
-                )
-            else:
-                st.metric(
-                    label="Selisih Rata-rata",
-                    value="Tidak tersedia"
-                )
-
-        # -------------------------------------------------
-        # GRAFIK PERBANDINGAN
-        # -------------------------------------------------
-
-        st.markdown("### Grafik Perbandingan Curah Hujan")
-
-        chart_data = comparison_summary.dropna(
-            subset=["average_rainfall_mm"]
+        m1.metric(
+            region_1,
+            f"{value_1:.1f} mm"
+            if pd.notna(value_1) else "Tidak tersedia"
         )
 
-        if not chart_data.empty:
+        m2.metric(
+            region_2,
+            f"{value_2:.1f} mm"
+            if pd.notna(value_2) else "Tidak tersedia"
+        )
 
-            fig_comparison = px.bar(
-                chart_data,
-                x="district",
-                y="average_rainfall_mm",
-                color="district",
-                text="average_rainfall_mm",
-                labels={
-                    "district": "Kabupaten/Kota",
-                    "average_rainfall_mm": "Rata-rata Curah Hujan (mm)"
-                },
-                color_discrete_sequence=[
-                    "#174A7E",
-                    "#78B7D0"
-                ]
+        m3.metric(
+            "Selisih Rata-rata",
+            f"{abs(value_1 - value_2):.1f} mm"
+            if pd.notna(value_1) and pd.notna(value_2)
+            else "Tidak tersedia"
+        )
+
+        st.markdown("---")
+
+        # TWO-COLUMN LAYOUT
+        chart_col, insight_col = st.columns([1.8, 1], gap="large")
+
+        with chart_col:
+            st.markdown("### Grafik Perbandingan Curah Hujan")
+
+            chart_data = comparison_summary.dropna(
+                subset=["average_rainfall_mm"]
             )
 
-            fig_comparison.update_traces(
-                texttemplate="%{text:.1f} mm",
-                textposition="outside",
-                cliponaxis=False
-            )
-
-            fig_comparison.update_layout(
-                template="plotly_white",
-                font=dict(
-                    color="#1E293B",
-                    size=12
-                ),
-                paper_bgcolor="#FFFFFF",
-                plot_bgcolor="#FFFFFF",
-                height=450,
-                showlegend=False,
-                margin=dict(l=30, r=40, t=30, b=40),
-                xaxis_title="Kabupaten/Kota",
-                yaxis_title="Rata-rata Curah Hujan (mm)",
-                yaxis=dict(
-                    rangemode="tozero",
-                    gridcolor="#E2E8F0"
-                ),
-                xaxis=dict(
-                    tickfont=dict(color="#1E293B")
-                )
-            )
-
-            st.plotly_chart(
-                fig_comparison,
-                use_container_width=True
-            )
-
-        # -------------------------------------------------
-        # INTERPRETASI HASIL
-        # -------------------------------------------------
-
-        st.markdown("### Interpretasi Hasil")
-
-        if pd.notna(value_1) and pd.notna(value_2):
-
-            if value_1 > value_2:
-                higher_region = region_1
-                higher_value = value_1
-                lower_region = region_2
-                lower_value = value_2
-
-            elif value_2 > value_1:
-                higher_region = region_2
-                higher_value = value_2
-                lower_region = region_1
-                lower_value = value_1
-
-            else:
-                higher_region = None
-
-            if higher_region is not None:
-                st.success(
-                    f"Wilayah **{higher_region}** memiliki rata-rata "
-                    f"curah hujan lebih tinggi, yaitu "
-                    f"**{higher_value:.1f} mm**, dibandingkan "
-                    f"**{lower_region}** sebesar "
-                    f"**{lower_value:.1f} mm**. "
-                    f"Selisih keduanya adalah "
-                    f"**{abs(value_1 - value_2):.1f} mm**."
-                )
-            else:
-                st.info(
-                    "Kedua wilayah memiliki rata-rata curah hujan "
-                    "yang sama pada periode yang dipilih."
+            if not chart_data.empty:
+                fig_comparison = px.bar(
+                    chart_data,
+                    x="district",
+                    y="average_rainfall_mm",
+                    color="district",
+                    text="average_rainfall_mm",
+                    color_discrete_sequence=[
+                        "#174A7E", "#78B7D0"
+                    ],
+                    labels={
+                        "district": "Kabupaten/Kota",
+                        "average_rainfall_mm":
+                            "Rata-rata Curah Hujan (mm)"
+                    }
                 )
 
-        else:
-            st.warning(
-                "Perbandingan belum dapat disimpulkan karena "
-                "salah satu wilayah tidak memiliki data valid."
+                fig_comparison.update_traces(
+                    texttemplate="%{text:.1f} mm",
+                    textposition="outside",
+                    cliponaxis=False
+                )
+
+                fig_comparison.update_layout(
+                    template="plotly_white",
+                    paper_bgcolor="#FFFFFF",
+                    plot_bgcolor="#FFFFFF",
+                    font=dict(color="#1E293B", size=12),
+                    height=430,
+                    showlegend=False,
+                    margin=dict(l=20, r=30, t=35, b=35),
+                    yaxis=dict(
+                        rangemode="tozero",
+                        gridcolor="#E2E8F0"
+                    ),
+                    xaxis_title="Kabupaten/Kota",
+                    yaxis_title="Rata-rata Curah Hujan (mm)",
+                    xaxis=dict(
+                        tickfont=dict(
+                            size=15,
+                            color="#1E293B"
+                        ),
+                        title_font=dict(size=14)
+                    ),
+                    yaxis_title_font=dict(size=14)
+                )
+
+                st.plotly_chart(
+                    fig_comparison,
+                    use_container_width=True
+                )
+
+            st.caption(
+                "Grafik memperlihatkan rata-rata curah hujan "
+                "berdasarkan stasiun pengamatan."
             )
 
-        # -------------------------------------------------
-        # INFORMASI JUMLAH STASIUN
-        # -------------------------------------------------
+        # INSIGHT PANEL
+        with insight_col:
+            st.markdown("### Insight Analisis")
 
+            with st.container(border=True):
+                if pd.notna(value_1) and pd.notna(value_2):
+
+                    difference = abs(value_1 - value_2)
+
+                    st.markdown("#### Wilayah dengan Curah Hujan Tertinggi")
+
+                    if value_1 > value_2:
+                        higher_region = region_1
+                        lower_region = region_2
+                        higher_value = value_1
+                        lower_value = value_2
+
+                    elif value_2 > value_1:
+                        higher_region = region_2
+                        lower_region = region_1
+                        higher_value = value_2
+                        lower_value = value_1
+
+                    else:
+                        higher_region = None
+
+                    if higher_region is not None:
+                        st.markdown(
+                            f"""
+                            <div style="
+                                background-color: #E8F2FA;
+                                color: #174A7E;
+                                padding: 13px 16px;
+                                border-radius: 9px;
+                                border: 1px solid #C5D9EA;
+                                font-size: 17px;
+                                font-weight: 700;
+                            ">
+                                {higher_region}
+                            </div>
+                            """,
+                            unsafe_allow_html=True
+                        )
+
+                        st.markdown(
+                            f"## {higher_value:.1f} mm"
+                        )
+                        st.write(
+                            f"Lebih tinggi dibandingkan "
+                            f"{lower_region}."
+                        )
+
+                        st.divider()
+
+                        st.markdown("#### Selisih Rata-rata")
+                        st.metric(
+                            "Perbedaan Curah Hujan",
+                            f"{difference:.1f} mm"
+                        )
+
+                        if lower_value > 0:
+                            percentage = (
+                                difference / lower_value
+                            ) * 100
+
+                            st.caption(
+                                f"Sekitar {percentage:.1f}% lebih tinggi "
+                                f"dibandingkan wilayah lainnya."
+                            )
+
+                    else:
+                        st.info(
+                            "Kedua wilayah memiliki rata-rata "
+                            "curah hujan yang sama."
+                        )
+
+                    st.divider()
+                    st.markdown("#### Periode Analisis")
+                    st.write(
+                        f"{selected_years[0]}–{selected_years[1]}"
+                    )
+
+                else:
+                    st.warning(
+                        "Insight belum dapat dibuat karena "
+                        "salah satu wilayah tidak memiliki data valid."
+                    )
+
+        # DATA TABLE
+        st.markdown("---")
         st.markdown("### Informasi Data Pengamatan")
 
         display_summary = comparison_summary.copy()
@@ -750,13 +908,15 @@ if selected_page == "Perbandingan Wilayah":
 
         st.caption(
             f"Periode analisis: {selected_years[0]}–"
-            f"{selected_years[1]}. Rata-rata dihitung dari "
-            "observasi bulanan yang valid pada setiap stasiun, "
-            "kemudian dirata-ratakan antarstasiun. "
-            "Jumlah stasiun dapat berbeda antarwilayah."
+            f"{selected_years[1]}. Rata-rata dihitung dengan "
+            "merata-ratakan observasi valid per stasiun, "
+            "kemudian antarstasiun."
         )
 
-    # PAGE 3: RAINFALL TRENDS
+
+
+
+# PAGE 3: RAINFALL TRENDS
 # =========================================================
 
 elif selected_page == "Tren Curah Hujan":
@@ -777,7 +937,7 @@ elif selected_page == "Tren Curah Hujan":
     ).copy()
 
     available_districts = sorted(
-        valid_data["district"].dropna().unique()
+        valid_data["district"].dropna().unique().tolist()
     )
 
     filter_col1, filter_col2 = st.columns([1.5, 1])
@@ -809,9 +969,9 @@ elif selected_page == "Tren Curah Hujan":
         (valid_data["year"].between(start_year, end_year))
     ].copy()
 
-    # Rata-rata bulanan dihitung per stasiun terlebih dahulu
     station_monthly = (
-        filtered.groupby(
+        filtered
+        .groupby(
             ["station_id", "month"],
             as_index=False
         )
@@ -820,9 +980,9 @@ elif selected_page == "Tren Curah Hujan":
         )
     )
 
-    # Kemudian dirata-ratakan antarstasiun
     monthly_summary = (
-        station_monthly.groupby("month", as_index=False)
+        station_monthly
+        .groupby("month", as_index=False)
         .agg(
             average_rainfall_mm=("rainfall_mm", "mean"),
             station_count=("station_id", "nunique")
@@ -830,33 +990,42 @@ elif selected_page == "Tren Curah Hujan":
     )
 
     month_names = {
-        1: "Januari", 2: "Februari",
-        3: "Maret", 4: "April",
-        5: "Mei", 6: "Juni",
-        7: "Juli", 8: "Agustus",
-        9: "September", 10: "Oktober",
-        11: "November", 12: "Desember"
+        1: "Januari",
+        2: "Februari",
+        3: "Maret",
+        4: "April",
+        5: "Mei",
+        6: "Juni",
+        7: "Juli",
+        8: "Agustus",
+        9: "September",
+        10: "Oktober",
+        11: "November",
+        12: "Desember"
     }
 
     monthly_summary["nama_bulan"] = (
         monthly_summary["month"].map(month_names)
     )
 
-    # -----------------------------------------------------
-    # RINGKASAN STATISTIK
-    # -----------------------------------------------------
-
     st.markdown("---")
-    st.markdown("### Ringkasan Tren Curah Hujan")
+
+    # -----------------------------------------------------
+    # VALIDASI DATA
+    # -----------------------------------------------------
 
     if monthly_summary.empty:
 
         st.warning(
             "Tidak tersedia data curah hujan valid "
-            "untuk pilihan wilayah dan periode tersebut."
+            "untuk wilayah dan periode yang dipilih."
         )
 
     else:
+
+        # -------------------------------------------------
+        # STATISTIK
+        # -------------------------------------------------
 
         highest_month = monthly_summary.loc[
             monthly_summary["average_rainfall_mm"].idxmax()
@@ -866,93 +1035,210 @@ elif selected_page == "Tren Curah Hujan":
             monthly_summary["average_rainfall_mm"].idxmin()
         ]
 
+        average_rainfall = (
+            monthly_summary["average_rainfall_mm"].mean()
+        )
+
+        total_stations = (
+            filtered["station_id"].nunique()
+        )
+
+        st.markdown("### Ringkasan Tren Curah Hujan")
+
         metric1, metric2, metric3 = st.columns(3)
 
-        metric1.metric(
-            "Rata-rata Curah Hujan",
-            f"{monthly_summary['average_rainfall_mm'].mean():.1f} mm"
-        )
-
-        metric2.metric(
-            "Bulan Tertinggi",
-            highest_month["nama_bulan"],
-            f"{highest_month['average_rainfall_mm']:.1f} mm"
-        )
-
-        metric3.metric(
-            "Bulan Terendah",
-            lowest_month["nama_bulan"],
-            f"{lowest_month['average_rainfall_mm']:.1f} mm"
-        )
-
-        # -------------------------------------------------
-        # GRAFIK TREN BULANAN
-        # -------------------------------------------------
-
-        st.markdown("### Grafik Tren Curah Hujan Bulanan")
-
-        fig_trend = px.line(
-            monthly_summary.sort_values("month"),
-            x="nama_bulan",
-            y="average_rainfall_mm",
-            markers=True,
-            labels={
-                "nama_bulan": "Bulan",
-                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)"
-            },
-            custom_data=["station_count"]
-        )
-
-        fig_trend.update_traces(
-            line=dict(color="#1769AA", width=3),
-            marker=dict(size=9, color="#1769AA"),
-            hovertemplate=(
-                "<b>%{x}</b><br>"
-                "Rata-rata: %{y:.1f} mm<br>"
-                "Jumlah stasiun: %{customdata[0]}"
-                "<extra></extra>"
+        with metric1:
+            st.metric(
+                "Rata-rata Curah Hujan",
+                f"{average_rainfall:.1f} mm"
             )
-        )
 
-        fig_trend.update_layout(
-            template="plotly_white",
-            font=dict(color="#1E293B"),
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            height=480,
-            xaxis_title="Bulan",
-            yaxis_title="Rata-rata Curah Hujan (mm)",
-            margin=dict(l=20, r=20, t=30, b=20)
-        )
+        with metric2:
+            st.metric(
+                "Bulan Tertinggi",
+                highest_month["nama_bulan"]
+            )
 
-        fig_trend.update_xaxes(
-            tickfont=dict(color="#1E293B"),
-            title_font=dict(color="#1E293B"),
-            showgrid=False
-        )
+            st.caption(
+                f"{highest_month['average_rainfall_mm']:.1f} mm"
+            )
 
-        fig_trend.update_yaxes(
-            tickfont=dict(color="#1E293B"),
-            title_font=dict(color="#1E293B"),
-            gridcolor="#E2E8F0",
-            rangemode="tozero"
-        )
+        with metric3:
+            st.metric(
+                "Bulan Terendah",
+                lowest_month["nama_bulan"]
+            )
 
-        st.plotly_chart(
-            fig_trend,
-            use_container_width=True
-        )
+            st.caption(
+                f"{lowest_month['average_rainfall_mm']:.1f} mm"
+            )
+
+        st.markdown("---")
+
+        # -------------------------------------------------
+        # GRAFIK DAN INSIGHT ANALISIS
+        # -------------------------------------------------
+
+        chart_col, insight_col = st.columns([2, 1])
+
+        with chart_col:
+
+            st.markdown("### Grafik Tren Curah Hujan")
+
+            fig_trend = px.line(
+                monthly_summary.sort_values("month"),
+                x="nama_bulan",
+                y="average_rainfall_mm",
+                markers=True,
+                custom_data=["station_count"],
+                labels={
+                    "nama_bulan": "Bulan",
+                    "average_rainfall_mm":
+                        "Rata-rata Curah Hujan (mm)"
+                }
+            )
+
+            fig_trend.update_traces(
+                line=dict(
+                    color="#1769AA",
+                    width=3
+                ),
+                marker=dict(
+                    size=9,
+                    color="#1769AA"
+                ),
+                hovertemplate=(
+                    "<b>%{x}</b><br>"
+                    "Rata-rata: %{y:.1f} mm<br>"
+                    "Jumlah stasiun: %{customdata[0]}"
+                    "<extra></extra>"
+                )
+            )
+
+            fig_trend.update_layout(
+                template="plotly_white",
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                font=dict(
+                    color="#1E293B",
+                    size=12
+                ),
+                height=470,
+                margin=dict(
+                    l=20,
+                    r=20,
+                    t=30,
+                    b=20
+                ),
+                xaxis_title="Bulan",
+                yaxis_title="Rata-rata Curah Hujan (mm)"
+            )
+
+            fig_trend.update_xaxes(
+                showgrid=False
+            )
+
+            fig_trend.update_yaxes(
+                gridcolor="#E2E8F0",
+                rangemode="tozero"
+            )
+
+            st.plotly_chart(
+                fig_trend,
+                use_container_width=True
+            )
+
+        # -------------------------------------------------
+        # PANEL INSIGHT
+        # -------------------------------------------------
+
+        with insight_col:
+
+            st.markdown("### Insight Analisis")
+
+            with st.container(border=True):
+
+                st.markdown("#### Curah Hujan Tertinggi")
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        background-color:#E6F1FA;
+                        color:#174A7E;
+                        padding:12px 15px;
+                        border-radius:8px;
+                        font-size:17px;
+                        font-weight:600;
+                    ">
+                        {highest_month['nama_bulan']}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                st.markdown(
+                    f"## {highest_month['average_rainfall_mm']:.1f} mm"
+                )
+
+                st.caption(
+                    "Bulan dengan rata-rata curah hujan tertinggi."
+                )
+
+                st.divider()
+
+                st.markdown("#### Curah Hujan Terendah")
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        background-color:#F1F5F9;
+                        color:#334155;
+                        padding:12px 15px;
+                        border-radius:8px;
+                        font-size:17px;
+                        font-weight:600;
+                    ">
+                        {lowest_month['nama_bulan']}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                st.markdown(
+                    f"## {lowest_month['average_rainfall_mm']:.1f} mm"
+                )
+
+                st.caption(
+                    "Bulan dengan rata-rata curah hujan terendah."
+                )
+
+                st.divider()
+
+                st.markdown("#### Informasi Analisis")
+
+                st.write(
+                    f"**Wilayah:** {selected_district}"
+                )
+
+                st.write(
+                    f"**Periode:** {start_year}–{end_year}"
+                )
+
+                st.write(
+                    f"**Jumlah stasiun:** {total_stations}"
+                )
 
         st.caption(
             "Setiap titik menunjukkan rata-rata curah hujan "
-            "bulanan antarstasiun pada wilayah dan periode "
-            "yang dipilih. Arahkan kursor ke titik untuk "
-            "melihat jumlah stasiun yang berkontribusi."
+            "bulanan antarstasiun. Arahkan kursor ke titik "
+            "untuk melihat jumlah stasiun yang berkontribusi."
         )
 
         # -------------------------------------------------
         # TABEL DATA BULANAN
         # -------------------------------------------------
+
+        st.markdown("---")
 
         st.markdown("### Rincian Data Bulanan")
 
@@ -976,13 +1262,18 @@ elif selected_page == "Tren Curah Hujan":
             hide_index=True
         )
 
-        st.info(
-            f"Analisis mencakup wilayah **{selected_district}** "
-            f"pada periode **{start_year}–{end_year}**. "
-            "Bulan tanpa observasi valid tidak ditampilkan "
-            "dan tidak dianggap memiliki curah hujan nol."
+        st.caption(
+            f"Analisis mencakup wilayah {selected_district} "
+            f"pada periode {start_year}–{end_year}. "
+            "Bulan tanpa observasi valid tidak dianggap "
+            "memiliki curah hujan nol."
         )
 
+
+
+# =========================================================
+
+# =========================================================
 
 # =========================================================
 
@@ -995,13 +1286,14 @@ elif selected_page == "Hubungan Elevasi":
     from scipy.stats import spearmanr
 
     st.markdown("## Hubungan Elevasi dan Curah Hujan")
+
     st.write(
-        "Bandingkan rata-rata curah hujan pada kelompok stasiun "
-        "dengan ketinggian yang berbeda di Jawa Barat."
+        "Analisis hubungan antara ketinggian stasiun pengamatan "
+        "dan rata-rata curah hujan di Jawa Barat."
     )
 
     # -----------------------------------------------------
-    # FILTER RENTANG TAHUN
+    # FILTER TAHUN
     # -----------------------------------------------------
 
     selected_years = st.slider(
@@ -1015,12 +1307,11 @@ elif selected_page == "Hubungan Elevasi":
     start_year, end_year = selected_years
 
     # -----------------------------------------------------
-    # PERSIAPAN DATA PER STASIUN
+    # PERSIAPAN DATA STASIUN
     # -----------------------------------------------------
 
     filtered = df[
-        (df["year"] >= start_year) &
-        (df["year"] <= end_year)
+        df["year"].between(start_year, end_year)
     ].copy()
 
     station_data = (
@@ -1037,273 +1328,490 @@ elif selected_page == "Hubungan Elevasi":
         )
     )
 
-    station_data = station_data.dropna(
-        subset=["elevation_m", "average_rainfall_mm"]
-    )
-
     station_data = station_data[
         np.isfinite(station_data["elevation_m"]) &
         np.isfinite(station_data["average_rainfall_mm"])
-    ]
+    ].copy()
 
     if len(station_data) < 3:
+
         st.warning(
-            "Data stasiun belum mencukupi untuk melakukan analisis."
+            "Jumlah stasiun dengan data valid belum mencukupi "
+            "untuk melakukan analisis."
         )
-        st.stop()
 
-    # -----------------------------------------------------
-    # KORELASI SPEARMAN
-    # -----------------------------------------------------
-
-    rho, p_value = spearmanr(
-        station_data["elevation_m"],
-        station_data["average_rainfall_mm"]
-    )
-
-    abs_rho = abs(rho)
-
-    if abs_rho < 0.20:
-        strength = "Sangat lemah"
-    elif abs_rho < 0.40:
-        strength = "Lemah"
-    elif abs_rho < 0.60:
-        strength = "Sedang"
-    elif abs_rho < 0.80:
-        strength = "Kuat"
     else:
-        strength = "Sangat kuat"
 
-    if rho > 0:
-        direction = "Positif"
-    elif rho < 0:
-        direction = "Negatif"
-    else:
-        direction = "Tidak menunjukkan arah hubungan"
+        # -------------------------------------------------
+        # KORELASI SPEARMAN
+        # -------------------------------------------------
 
-    # -----------------------------------------------------
-    # RINGKASAN ANALISIS
-    # -----------------------------------------------------
-
-    st.markdown("---")
-    st.markdown("### Ringkasan Analisis")
-
-    metric1, metric2, metric3 = st.columns(3)
-
-    with metric1:
-        st.metric("Jumlah Stasiun", f"{len(station_data):,}")
-
-    with metric2:
-        st.metric("Korelasi Spearman", f"{rho:.3f}")
-
-    with metric3:
-        st.metric("Kekuatan Hubungan", strength)
-
-    # -----------------------------------------------------
-    # KELOMPOK ELEVASI
-    # -----------------------------------------------------
-
-    st.markdown("### Perbandingan Curah Hujan Berdasarkan Elevasi")
-
-    station_data["kelompok_elevasi"] = pd.qcut(
-        station_data["elevation_m"],
-        q=4,
-        duplicates="drop"
-    )
-
-    elevation_summary = (
-        station_data
-        .groupby("kelompok_elevasi", observed=True)
-        .agg(
-            rata_rata_curah_hujan=("average_rainfall_mm", "mean"),
-            jumlah_stasiun=("station_id", "nunique"),
-            elevasi_min=("elevation_m", "min"),
-            elevasi_max=("elevation_m", "max")
+        rho, p_value = spearmanr(
+            station_data["elevation_m"],
+            station_data["average_rainfall_mm"]
         )
-        .reset_index()
-    )
 
-    elevation_summary["kelompok"] = elevation_summary.apply(
-        lambda row: (
-            f"{row['elevasi_min']:.0f}–"
-            f"{row['elevasi_max']:.0f} meter"
-        ),
-        axis=1
-    )
+        if not np.isfinite(rho):
+            rho = 0.0
 
-    elevation_summary = elevation_summary.sort_values(
-        "elevasi_min"
-    )
+        if not np.isfinite(p_value):
+            p_value = 1.0
 
-    fig_elevation = px.bar(
-        elevation_summary,
-        x="kelompok",
-        y="rata_rata_curah_hujan",
-        text="rata_rata_curah_hujan",
-        color="rata_rata_curah_hujan",
-        color_continuous_scale="Blues",
-        custom_data=["jumlah_stasiun", "elevasi_min", "elevasi_max"],
-        labels={
-            "kelompok": "Kelompok Elevasi",
-            "rata_rata_curah_hujan": "Rata-rata Curah Hujan (mm)"
-        }
-    )
+        abs_rho = abs(rho)
 
-    fig_elevation.update_traces(
-        marker_color="#3978A8",
-        texttemplate="%{text:.1f} mm",
-        textposition="outside",
-        textfont=dict(color="#1E293B", size=12),
-        cliponaxis=False,
-        hovertemplate=(
-            "<b>Elevasi:</b> %{x}<br>"
-            "<b>Rata-rata Curah Hujan:</b> %{y:.1f} mm<br>"
-            "<b>Jumlah Stasiun:</b> %{customdata[0]}<extra></extra>"
-        )
-    )
+        if abs_rho < 0.20:
+            strength = "Sangat lemah"
+        elif abs_rho < 0.40:
+            strength = "Lemah"
+        elif abs_rho < 0.60:
+            strength = "Sedang"
+        elif abs_rho < 0.80:
+            strength = "Kuat"
+        else:
+            strength = "Sangat kuat"
 
-    fig_elevation.update_layout(
-        template="plotly_white",
-        font=dict(color="#1E293B"),
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        height=470,
-        showlegend=False,
-        coloraxis_showscale=False,
-        xaxis_title="Kelompok Elevasi Stasiun",
-        yaxis_title="Rata-rata Curah Hujan (mm)",
-        margin=dict(l=20, r=30, t=30, b=20)
-    )
+        if rho > 0:
+            direction = "Positif"
+            explanation = (
+                "Stasiun dengan elevasi lebih tinggi cenderung "
+                "memiliki rata-rata curah hujan lebih tinggi."
+            )
+        elif rho < 0:
+            direction = "Negatif"
+            explanation = (
+                "Stasiun dengan elevasi lebih tinggi cenderung "
+                "memiliki rata-rata curah hujan lebih rendah."
+            )
+        else:
+            direction = "Tidak ada arah hubungan"
+            explanation = (
+                "Tidak terlihat kecenderungan hubungan positif "
+                "maupun negatif antara elevasi dan curah hujan."
+            )
 
-    fig_elevation.update_xaxes(
-        tickfont=dict(color="#334155", size=12),
-        title_font=dict(color="#1E293B", size=13),
-        showgrid=False,
-        showline=True,
-        linecolor="#CBD5E1"
-    )
-
-    fig_elevation.update_yaxes(
-        tickfont=dict(color="#334155", size=12),
-        title_font=dict(color="#1E293B", size=13),
-        gridcolor="#E2E8F0",
-        zerolinecolor="#CBD5E1"
-    )
-
-    st.plotly_chart(
-        fig_elevation,
-        use_container_width=True
-    )
-
-    # -----------------------------------------------------
-    # INTERPRETASI HASIL
-    # -----------------------------------------------------
-
-    st.markdown("### Interpretasi Hasil")
-
-    if p_value < 0.05:
         significance = (
-            "Hubungan ini signifikan secara statistik "
-            "pada taraf signifikansi 5%."
-        )
-    else:
-        significance = (
-            "Hubungan ini tidak signifikan secara statistik "
-            "pada taraf signifikansi 5%."
+            "Signifikan secara statistik"
+            if p_value < 0.05
+            else "Tidak signifikan secara statistik"
         )
 
-    if rho > 0:
-        explanation = (
-            "Secara umum, stasiun dengan elevasi lebih tinggi "
-            "cenderung memiliki curah hujan lebih tinggi."
-        )
-    elif rho < 0:
-        explanation = (
-            "Secara umum, stasiun dengan elevasi lebih tinggi "
-            "cenderung memiliki curah hujan lebih rendah."
-        )
-    else:
-        explanation = (
-            "Tidak terlihat kecenderungan hubungan positif "
-            "maupun negatif berdasarkan korelasi Spearman."
+        # -------------------------------------------------
+        # KELOMPOKKAN STASIUN BERDASARKAN ELEVASI
+        # -------------------------------------------------
+
+        station_data["kelompok_elevasi"] = pd.qcut(
+            station_data["elevation_m"],
+            q=4,
+            duplicates="drop"
         )
 
-    st.info(
-        f"**{explanation}** "
-        f"Korelasi Spearman sebesar {rho:.3f}, dengan kekuatan "
-        f"hubungan {strength.lower()}. {significance}"
-    )
+        elevation_summary = (
+            station_data
+            .groupby("kelompok_elevasi", observed=True)
+            .agg(
+                rata_rata_curah_hujan=(
+                    "average_rainfall_mm", "mean"
+                ),
+                jumlah_stasiun=("station_id", "nunique"),
+                elevasi_min=("elevation_m", "min"),
+                elevasi_max=("elevation_m", "max")
+            )
+            .reset_index()
+        )
 
-    st.caption(
-        "Catatan: Grafik membandingkan rata-rata curah hujan "
-        "antar kelompok elevasi berdasarkan kuartil distribusi "
-        "elevasi stasiun. Jumlah stasiun tiap kelompok dapat berbeda. "
-        "Korelasi menunjukkan hubungan statistik, bukan sebab-akibat."
-    )
+        elevation_summary["kelompok"] = (
+            elevation_summary.apply(
+                lambda row: (
+                    f"{row['elevasi_min']:.0f}–"
+                    f"{row['elevasi_max']:.0f} meter"
+                ),
+                axis=1
+            )
+        )
 
-    # -----------------------------------------------------
-    # TABEL RINGKASAN KELOMPOK ELEVASI
-    # -----------------------------------------------------
+        elevation_summary = elevation_summary.sort_values(
+            "elevasi_min"
+        ).reset_index(drop=True)
 
-    st.markdown("### Ringkasan Kelompok Elevasi")
+        # Hubungkan setiap stasiun dengan label kelompok elevasinya
+        label_mapping = dict(
+            zip(
+                elevation_summary["kelompok_elevasi"],
+                elevation_summary["kelompok"]
+            )
+        )
 
-    summary_display = elevation_summary[
-        [
-            "kelompok",
-            "jumlah_stasiun",
-            "rata_rata_curah_hujan",
-            "elevasi_min",
-            "elevasi_max"
+        station_data["kelompok_elevasi_label"] = (
+            station_data["kelompok_elevasi"].map(label_mapping)
+        )
+
+        highest_group = elevation_summary.loc[
+            elevation_summary[
+                "rata_rata_curah_hujan"
+            ].idxmax()
         ]
-    ].rename(
-        columns={
-            "kelompok": "Rentang Elevasi",
-            "jumlah_stasiun": "Jumlah Stasiun",
-            "rata_rata_curah_hujan": "Rata-rata Curah Hujan (mm)",
-            "elevasi_min": "Elevasi Minimum (m)",
-            "elevasi_max": "Elevasi Maksimum (m)"
-        }
-    )
 
-    st.dataframe(
-        summary_display,
-        use_container_width=True,
-        hide_index=True
-    )
+        lowest_group = elevation_summary.loc[
+            elevation_summary[
+                "rata_rata_curah_hujan"
+            ].idxmin()
+        ]
 
-    # -----------------------------------------------------
-    # DATA STASIUN
-    # -----------------------------------------------------
+        # -------------------------------------------------
+        # RINGKASAN ANALISIS
+        # -------------------------------------------------
 
-    with st.expander("Lihat Data Seluruh Stasiun"):
-        display_data = station_data.drop(
-            columns=["kelompok_elevasi"]
-        ).sort_values(
-            "elevation_m",
-            ascending=False
-        ).rename(
+        st.markdown("---")
+        st.markdown("### Ringkasan Analisis")
+
+        metric1, metric2, metric3 = st.columns(3)
+
+        metric1.metric(
+            "Jumlah Stasiun",
+            f"{len(station_data):,}"
+        )
+
+        metric2.metric(
+            "Korelasi Spearman",
+            f"{rho:.3f}"
+        )
+
+        metric3.metric(
+            "Kekuatan Hubungan",
+            strength
+        )
+
+        st.markdown("---")
+
+        # -------------------------------------------------
+        # GRAFIK DAN PANEL INSIGHT
+        # -------------------------------------------------
+
+        chart_col, insight_col = st.columns(
+            [1.8, 1],
+            gap="large"
+        )
+
+        with chart_col:
+
+            st.markdown(
+                "### Perbandingan Curah Hujan Berdasarkan Elevasi"
+            )
+
+            fig_elevation = px.bar(
+                elevation_summary,
+                x="kelompok",
+                y="rata_rata_curah_hujan",
+                text="rata_rata_curah_hujan",
+                color="rata_rata_curah_hujan",
+                color_continuous_scale="Blues",
+                custom_data=["jumlah_stasiun"],
+                labels={
+                    "kelompok": "Kelompok Elevasi Stasiun",
+                    "rata_rata_curah_hujan":
+                        "Rata-rata Curah Hujan (mm)"
+                }
+            )
+
+            fig_elevation.update_traces(
+                texttemplate="%{text:.1f} mm",
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate=(
+                    "<b>Kelompok Elevasi:</b> %{x}<br>"
+                    "<b>Rata-rata Curah Hujan:</b> %{y:.1f} mm<br>"
+                    "<b>Jumlah Stasiun:</b> %{customdata[0]}"
+                    "<extra></extra>"
+                )
+            )
+
+            fig_elevation.update_layout(
+                template="plotly_white",
+                font=dict(color="#1E293B", size=12),
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+                height=480,
+                showlegend=False,
+                coloraxis_showscale=False,
+                xaxis_title="Kelompok Elevasi Stasiun",
+                yaxis_title="Rata-rata Curah Hujan (mm)",
+                margin=dict(l=25, r=35, t=35, b=35)
+            )
+
+            fig_elevation.update_xaxes(
+                tickfont=dict(size=11, color="#1E293B"),
+                showgrid=False
+            )
+
+            fig_elevation.update_yaxes(
+                gridcolor="#E2E8F0",
+                rangemode="tozero"
+            )
+
+            st.plotly_chart(
+                fig_elevation,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Setiap batang menunjukkan rata-rata curah hujan "
+                "stasiun dalam kelompok elevasi tertentu."
+            )
+
+        with insight_col:
+
+            st.markdown("### Insight Analisis")
+
+            with st.container(border=True):
+
+                st.markdown(
+                    "#### Kelompok Elevasi dengan Curah Hujan Tertinggi"
+                )
+
+                st.markdown(
+                    f"**{highest_group['kelompok']}**"
+                )
+
+                st.markdown(
+                    f"### {highest_group['rata_rata_curah_hujan']:.1f} mm"
+                )
+
+                st.caption(
+                    f"Berdasarkan "
+                    f"{int(highest_group['jumlah_stasiun'])} "
+                    "stasiun pengamatan."
+                )
+
+                st.divider()
+
+                st.markdown(
+                    "#### Kelompok Elevasi dengan Curah Hujan Terendah"
+                )
+
+                st.markdown(
+                    f"**{lowest_group['kelompok']}**"
+                )
+
+                st.markdown(
+                    f"### {lowest_group['rata_rata_curah_hujan']:.1f} mm"
+                )
+
+                st.caption(
+                    f"Berdasarkan "
+                    f"{int(lowest_group['jumlah_stasiun'])} "
+                    "stasiun pengamatan."
+                )
+
+                st.divider()
+
+                st.markdown("#### Hubungan Elevasi dan Curah Hujan")
+
+                st.markdown(f"### {rho:.3f}")
+                st.markdown(f"**{direction} — {strength}**")
+
+                st.caption(
+                    f"Nilai p: {p_value:.4f}. "
+                    f"{significance} pada taraf signifikansi 5%."
+                )
+
+                st.divider()
+
+                st.markdown("#### Interpretasi")
+
+                st.write(explanation)
+
+                if p_value < 0.05:
+                    st.markdown(
+                        "**Hasil:** Hubungan yang ditemukan "
+                        "signifikan secara statistik."
+                    )
+                else:
+                    st.markdown(
+                        "**Hasil:** Belum ditemukan bukti statistik "
+                        "yang cukup untuk menyatakan adanya hubungan "
+                        "yang signifikan."
+                    )
+
+        # -------------------------------------------------
+        # TABEL KELOMPOK ELEVASI
+        # -------------------------------------------------
+
+        st.markdown("---")
+        st.markdown("### Rincian Kelompok Elevasi")
+
+        summary_display = elevation_summary[
+            [
+                "kelompok",
+                "jumlah_stasiun",
+                "rata_rata_curah_hujan",
+                "elevasi_min",
+                "elevasi_max"
+            ]
+        ].rename(
             columns={
-                "station_id": "ID Stasiun",
-                "station_name": "Nama Stasiun",
-                "district": "Kabupaten/Kota",
-                "elevation_m": "Elevasi (meter)",
-                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
-                "valid_months": "Observasi Valid"
+                "kelompok": "Rentang Elevasi",
+                "jumlah_stasiun": "Jumlah Stasiun",
+                "rata_rata_curah_hujan":
+                    "Rata-rata Curah Hujan (mm)",
+                "elevasi_min": "Elevasi Minimum (m)",
+                "elevasi_max": "Elevasi Maksimum (m)"
             }
         )
 
         st.dataframe(
-            display_data,
+            summary_display.round(1),
             use_container_width=True,
             hide_index=True
         )
 
-    st.caption(
-        f"Periode analisis: {start_year}–{end_year}. "
-        f"Jumlah stasiun dianalisis: {len(station_data)}."
-    )
+        # -------------------------------------------------
+        # DAFTAR STASIUN BERDASARKAN KELOMPOK ELEVASI
+        # -------------------------------------------------
+
+        st.markdown("---")
+        st.markdown("## Eksplorasi Stasiun Pengamatan")
+
+        st.write(
+            "Pilih kelompok elevasi untuk melihat stasiun "
+            "pengamatan yang termasuk di dalamnya."
+        )
+
+        # Pilihan awal adalah kelompok dengan rata-rata tertinggi
+        group_options = elevation_summary[
+            "kelompok"
+        ].tolist()
+
+        highest_group_label = highest_group["kelompok"]
+
+        default_index = group_options.index(
+            highest_group_label
+        )
+
+        selected_group = st.selectbox(
+            "Pilih Kelompok Elevasi",
+            options=group_options,
+            index=default_index,
+            key="station_elevation_group"
+        )
+
+        # Filter stasiun sesuai kelompok yang dipilih
+        selected_stations = station_data[
+            station_data["kelompok_elevasi_label"] == selected_group
+        ].copy()
+
+        selected_stations = selected_stations.sort_values(
+            "average_rainfall_mm",
+            ascending=False
+        ).reset_index(drop=True)
+
+        selected_group_summary = elevation_summary[
+            elevation_summary["kelompok"] == selected_group
+        ].iloc[0]
+
+        # Ringkasan kelompok yang dipilih
+        st.markdown(
+            f"### Stasiun pada kelompok elevasi {selected_group}"
+        )
+
+        info1, info2, info3 = st.columns(3)
+
+        info1.metric(
+            "Jumlah Stasiun",
+            f"{len(selected_stations):,}"
+        )
+
+        info2.metric(
+            "Rata-rata Curah Hujan",
+            f"{selected_group_summary['rata_rata_curah_hujan']:.1f} mm"
+        )
+
+        info3.metric(
+            "Rentang Elevasi",
+            f"{selected_group_summary['elevasi_min']:.0f}–"
+            f"{selected_group_summary['elevasi_max']:.0f} m"
+        )
+
+        # Format tabel stasiun
+        station_display = selected_stations[
+            [
+                "station_id",
+                "station_name",
+                "district",
+                "elevation_m",
+                "average_rainfall_mm",
+                "valid_months"
+            ]
+        ].copy()
+
+        station_display.columns = [
+            "ID Stasiun",
+            "Nama Stasiun",
+            "Kabupaten/Kota",
+            "Elevasi (m)",
+            "Rata-rata Curah Hujan (mm)",
+            "Observasi Valid"
+        ]
+
+        station_display = station_display.round(
+            {
+                "Elevasi (m)": 1,
+                "Rata-rata Curah Hujan (mm)": 1
+            }
+        )
+
+        st.dataframe(
+            station_display,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.caption(
+            "Daftar diurutkan dari rata-rata curah hujan tertinggi "
+            "ke terendah. Rata-rata setiap stasiun dihitung dari "
+            "observasi bulanan valid selama periode terpilih."
+        )
+
+        # -------------------------------------------------
+        # INTERPRETASI DAFTAR STASIUN
+        # -------------------------------------------------
+
+        highest_station = selected_stations.iloc[0]
+
+        st.markdown("### Temuan dari Stasiun Pengamatan")
+
+        st.write(
+            f"Pada kelompok elevasi **{selected_group}**, "
+            f"stasiun dengan rata-rata curah hujan tertinggi "
+            f"adalah **{highest_station['station_name']}** "
+            f"di **{highest_station['district']}**, dengan "
+            f"elevasi **{highest_station['elevation_m']:.1f} meter** "
+            f"dan rata-rata curah hujan "
+            f"**{highest_station['average_rainfall_mm']:.1f} mm**."
+        )
+
+        st.caption(
+            "Temuan ini menggambarkan karakteristik stasiun "
+            "pengamatan, bukan bukti bahwa elevasi secara langsung "
+            "menyebabkan tingginya curah hujan."
+        )
+
+        # -------------------------------------------------
+        # CATATAN METODOLOGI
+        # -------------------------------------------------
+
+        st.markdown("---")
+
+        st.caption(
+            f"Periode analisis: {start_year}–{end_year}. "
+            f"Jumlah stasiun dianalisis: {len(station_data)}. "
+            "Kelompok elevasi dibentuk berdasarkan kuartil "
+            "distribusi elevasi stasiun. Korelasi Spearman "
+            "menunjukkan hubungan statistik, bukan sebab-akibat."
+        )
 
 
+
+# =========================================================
 
 # =========================================================
 # PAGE 5: DETAIL STASIUN PENGAMATAN
@@ -1313,40 +1821,45 @@ elif selected_page == "Detail Stasiun":
 
     st.markdown("## Detail Stasiun Pengamatan")
     st.write(
-        "Lihat informasi curah hujan pada stasiun pengamatan "
-        "tertentu berdasarkan kabupaten/kota, tahun, dan bulan."
+        "Jelajahi catatan curah hujan historis pada stasiun "
+        "pengamatan tertentu di kabupaten/kota Jawa Barat."
     )
-
-    # -----------------------------------------------------
-    # FILTER WILAYAH DAN STASIUN
-    # -----------------------------------------------------
 
     station_source = (
         df[[
-            "station_id",
-            "station_name",
-            "district",
-            "elevation_m",
-            "latitude",
-            "longitude"
+            "station_id", "station_name", "district",
+            "elevation_m", "latitude", "longitude"
         ]]
         .drop_duplicates(subset=["station_id"])
+        .dropna(subset=["station_id", "district"])
         .copy()
     )
 
-    station_source = station_source.dropna(
-        subset=["station_id", "district"]
+    station_source["station_name"] = (
+        station_source["station_name"]
+        .fillna("Nama stasiun tidak tersedia")
+        .astype(str)
     )
+
+    station_source = station_source.sort_values(
+        ["district", "station_name"]
+    )
+
+    # -----------------------------------------------------
+    # FILTER STASIUN
+    # -----------------------------------------------------
+
+    st.markdown("### Pilih Stasiun Pengamatan")
+
+    filter1, filter2 = st.columns(2)
 
     district_options = sorted(
         station_source["district"].unique().tolist()
     )
 
-    filter1, filter2 = st.columns(2)
-
     with filter1:
         selected_district = st.selectbox(
-            "Pilih Kabupaten/Kota",
+            "Kabupaten/Kota",
             district_options,
             key="detail_district"
         )
@@ -1355,27 +1868,24 @@ elif selected_page == "Detail Stasiun":
         station_source["district"] == selected_district
     ].copy()
 
-    district_stations = district_stations.sort_values(
-        "station_name"
-    )
-
     station_options = district_stations[
         "station_id"
     ].tolist()
 
     station_labels = {
         row["station_id"]: (
-            f'{row["station_name"]} '
-            f'(ID: {row["station_id"]})'
+            f"{row['station_name']} (ID: {row['station_id']})"
         )
         for _, row in district_stations.iterrows()
     }
 
     with filter2:
         selected_station = st.selectbox(
-            "Pilih Stasiun Pengamatan",
+            "Stasiun Pengamatan",
             station_options,
-            format_func=lambda x: station_labels.get(x, str(x)),
+            format_func=lambda x: station_labels.get(
+                x, str(x)
+            ),
             key="detail_station"
         )
 
@@ -1384,42 +1894,42 @@ elif selected_page == "Detail Stasiun":
     # -----------------------------------------------------
 
     month_names = {
-        1: "Januari",
-        2: "Februari",
-        3: "Maret",
-        4: "April",
-        5: "Mei",
-        6: "Juni",
-        7: "Juli",
-        8: "Agustus",
-        9: "September",
-        10: "Oktober",
-        11: "November",
-        12: "Desember"
+        1: "Januari", 2: "Februari",
+        3: "Maret", 4: "April",
+        5: "Mei", 6: "Juni",
+        7: "Juli", 8: "Agustus",
+        9: "September", 10: "Oktober",
+        11: "November", 12: "Desember"
     }
+
+    available_years = sorted(
+        df["year"].dropna().astype(int).unique().tolist()
+    )
 
     time1, time2 = st.columns(2)
 
     with time1:
         selected_year = st.selectbox(
-            "Pilih Tahun",
-            sorted(df["year"].dropna().astype(int).unique()),
-            index=sorted(
-                df["year"].dropna().astype(int).unique()
-            ).index(2025),
+            "Tahun Pengamatan",
+            available_years,
+            index=(
+                available_years.index(2025)
+                if 2025 in available_years
+                else len(available_years) - 1
+            ),
             key="detail_year"
         )
 
     with time2:
         selected_month = st.selectbox(
-            "Pilih Bulan",
+            "Bulan Pengamatan",
             list(month_names.keys()),
             format_func=lambda x: month_names[x],
             key="detail_month"
         )
 
     # -----------------------------------------------------
-    # INFORMASI STASIUN
+    # PERSIAPAN DATA
     # -----------------------------------------------------
 
     station_info = district_stations[
@@ -1428,164 +1938,407 @@ elif selected_page == "Detail Stasiun":
 
     station_history = df[
         df["station_id"] == selected_station
-    ].copy()
+    ].copy().sort_values(["year", "month"])
 
-    station_history = station_history.sort_values(
-        ["year", "month"]
-    )
+    history_valid = station_history.dropna(
+        subset=["rainfall_mm"]
+    ).copy()
 
     selected_observation = station_history[
         (station_history["year"] == selected_year) &
         (station_history["month"] == selected_month)
     ]
 
+    rainfall_value = None
+
+    if not selected_observation.empty:
+        rainfall_value = selected_observation.iloc[0][
+            "rainfall_mm"
+        ]
+
+    # -----------------------------------------------------
+    # INFORMASI STASIUN
+    # -----------------------------------------------------
+
     st.markdown("---")
     st.markdown("### Informasi Stasiun")
 
     info1, info2, info3 = st.columns(3)
 
-    with info1:
-        st.metric(
-            "Nama Stasiun",
-            str(station_info["station_name"])
-        )
+    info1.metric(
+        "Nama Stasiun",
+        str(station_info["station_name"])
+    )
 
-    with info2:
-        elevation = station_info["elevation_m"]
-        st.metric(
-            "Elevasi",
-            f"{elevation:.1f} meter"
-            if pd.notna(elevation) else "Tidak tersedia"
-        )
+    elevation = station_info["elevation_m"]
 
-    with info3:
-        st.metric(
-            "Kabupaten/Kota",
-            selected_district
-        )
+    info2.metric(
+        "Elevasi",
+        f"{elevation:.1f} meter"
+        if pd.notna(elevation)
+        else "Tidak tersedia"
+    )
 
-    # -----------------------------------------------------
-    # CURAH HUJAN PADA PERIODE TERPILIH
-    # -----------------------------------------------------
-
-    st.markdown("### Hasil Pengamatan")
-
-    if not selected_observation.empty:
-        rainfall_value = selected_observation.iloc[0]["rainfall_mm"]
-
-        if pd.notna(rainfall_value):
-            st.metric(
-                f"Curah Hujan {month_names[selected_month]} {selected_year}",
-                f"{rainfall_value:,.1f} mm"
-            )
-            st.success(
-                "Data curah hujan tersedia untuk periode yang dipilih."
-            )
-        else:
-            st.warning(
-                "Data curah hujan tidak tersedia untuk periode yang dipilih. "
-                "Nilai kosong tidak dianggap sebagai 0 mm."
-            )
-    else:
-        st.warning(
-            "Tidak ditemukan catatan pengamatan untuk periode tersebut."
-        )
+    info3.metric(
+        "Kabupaten/Kota",
+        str(selected_district)
+    )
 
     # -----------------------------------------------------
-    # GRAFIK RIWAYAT CURAH HUJAN
+    # RINGKASAN STATISTIK
     # -----------------------------------------------------
 
     st.markdown("---")
-    st.markdown("### Riwayat Curah Hujan Bulanan")
-
-    history_valid = station_history.dropna(
-        subset=["rainfall_mm"]
-    ).copy()
+    st.markdown("### Ringkasan Curah Hujan Stasiun")
 
     if not history_valid.empty:
 
-        history_valid["periode"] = (
-            history_valid["year"].astype(int).astype(str)
-            + " - "
-            + history_valid["month"].map(month_names)
-        )
-
-        history_valid["periode_urut"] = (
-            history_valid["year"] * 100
-            + history_valid["month"]
-        )
-
-        history_valid = history_valid.sort_values(
-            "periode_urut"
-        )
-
-        fig_history = px.line(
-            history_valid,
-            x="periode",
-            y="rainfall_mm",
-            markers=True,
-            labels={
-                "periode": "Periode Pengamatan",
-                "rainfall_mm": "Curah Hujan (mm)"
-            },
-            title=(
-                f"Riwayat Curah Hujan - "
-                f"{station_info['station_name']}"
-            )
-        )
-
-        fig_history.update_traces(
-            line=dict(color="#2878A8", width=2),
-            marker=dict(size=6)
-        )
-
-        fig_history.update_layout(
-            template="plotly_white",
-            height=430,
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF",
-            font=dict(color="#1E293B"),
-            xaxis=dict(
-                title="Bulan dan Tahun",
-                tickangle=-45
-            ),
-            yaxis_title="Curah Hujan (mm)",
-            margin=dict(l=20, r=20, t=60, b=90)
-        )
-
-        st.plotly_chart(
-            fig_history,
-            use_container_width=True
-        )
-
-        # -------------------------------------------------
-        # RINGKASAN RIWAYAT
-        # -------------------------------------------------
+        average_rainfall = history_valid[
+            "rainfall_mm"
+        ].mean()
 
         summary1, summary2, summary3 = st.columns(3)
 
-        with summary1:
-            st.metric(
-                "Rata-rata Curah Hujan",
-                f"{history_valid['rainfall_mm'].mean():,.1f} mm"
-            )
+        summary1.metric(
+            "Rata-rata Curah Hujan",
+            f"{average_rainfall:.1f} mm"
+        )
 
-        with summary2:
-            st.metric(
-                "Curah Hujan Tertinggi",
-                f"{history_valid['rainfall_mm'].max():,.1f} mm"
-            )
+        summary2.metric(
+            "Curah Hujan Tertinggi",
+            f"{history_valid['rainfall_mm'].max():.1f} mm"
+        )
 
-        with summary3:
-            st.metric(
-                "Jumlah Observasi Valid",
-                f"{len(history_valid):,}"
-            )
+        summary3.metric(
+            "Curah Hujan Terendah",
+            f"{history_valid['rainfall_mm'].min():.1f} mm"
+        )
 
     else:
-        st.info(
-            "Belum terdapat data curah hujan valid untuk stasiun ini."
+        st.warning(
+            "Belum terdapat observasi curah hujan valid "
+            "untuk stasiun ini."
         )
+
+    # -----------------------------------------------------
+    # GRAFIK DAN INSIGHT
+    # -----------------------------------------------------
+
+    st.markdown("---")
+
+    chart_col, insight_col = st.columns(
+        [1.8, 1],
+        gap="large"
+    )
+
+    with chart_col:
+
+        st.markdown("### Riwayat Curah Hujan")
+
+        if not history_valid.empty:
+
+            history_valid["tanggal"] = pd.to_datetime({
+                "year": history_valid["year"].astype(int),
+                "month": history_valid["month"].astype(int),
+                "day": 1
+            })
+
+            history_valid = history_valid.sort_values(
+                "tanggal"
+            )
+
+            fig_history = px.line(
+                history_valid,
+                x="tanggal",
+                y="rainfall_mm",
+                markers=True,
+                labels={
+                    "tanggal": "Periode Pengamatan",
+                    "rainfall_mm": "Curah Hujan (mm)"
+                }
+            )
+
+            fig_history.update_traces(
+                line=dict(
+                    color="#1769AA",
+                    width=3
+                ),
+                marker=dict(
+                    size=7,
+                    color="#1769AA",
+                    line=dict(
+                        color="#FFFFFF",
+                        width=1
+                    )
+                ),
+                hovertemplate=(
+                    "<b>%{x|%B %Y}</b><br>"
+                    "Curah hujan: %{y:.1f} mm"
+                    "<extra></extra>"
+                )
+            )
+
+            # Pengaturan sumbu dan gridlines
+            fig_history.update_xaxes(
+                showgrid=True,
+                gridcolor="#CBD5E1",
+                gridwidth=1,
+                griddash="solid",
+                showline=True,
+                linecolor="#64748B",
+                linewidth=1.5,
+                ticks="outside",
+                tickcolor="#64748B",
+                tickwidth=1.5,
+                tickfont=dict(
+                    color="#334155",
+                    size=11
+                ),
+                title_font=dict(
+                    color="#1E293B"
+                ),
+                tickformat="%Y",
+                dtick="M12",
+                ticklabelmode="period",
+                zeroline=False
+            )
+
+            fig_history.update_yaxes(
+                showgrid=True,
+                gridcolor="#CBD5E1",
+                gridwidth=1,
+                griddash="solid",
+                showline=True,
+                linecolor="#64748B",
+                linewidth=1.5,
+                ticks="outside",
+                tickcolor="#64748B",
+                tickwidth=1.5,
+                tickfont=dict(
+                    color="#334155",
+                    size=11
+                ),
+                title_font=dict(
+                    color="#1E293B"
+                ),
+                rangemode="tozero",
+                zeroline=True,
+                zerolinecolor="#94A3B8",
+                zerolinewidth=1.5
+            )
+
+            fig_history.update_layout(
+                template="plotly_white",
+                paper_bgcolor="#FFFFFF",
+                plot_bgcolor="#FFFFFF",
+
+                # Warna teks utama grafik
+                font=dict(
+                    family="Arial, sans-serif",
+                    color="#1E293B",
+                    size=14
+                ),
+
+                height=500,
+
+                margin=dict(
+                    l=85,
+                    r=35,
+                    t=40,
+                    b=85
+                ),
+
+                # Judul dan tampilan sumbu X
+                xaxis=dict(
+                    title=dict(
+                        text="Tahun Pengamatan",
+                        font=dict(
+                            size=16,
+                            color="#172B4D"
+                        ),
+                        standoff=18
+                    ),
+                    tickfont=dict(
+                        size=13,
+                        color="#172B4D"
+                    ),
+                    showticklabels=True,
+                    showgrid=True,
+                    gridcolor="#CBD5E1",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1.5
+                ),
+
+                # Judul dan tampilan sumbu Y
+                yaxis=dict(
+                    title=dict(
+                        text="Curah Hujan (mm)",
+                        font=dict(
+                            size=16,
+                            color="#172B4D"
+                        ),
+                        standoff=18
+                    ),
+                    tickfont=dict(
+                        size=13,
+                        color="#172B4D"
+                    ),
+                    showticklabels=True,
+                    showgrid=True,
+                    gridcolor="#CBD5E1",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1.5,
+                    rangemode="tozero"
+                ),
+
+                hoverlabel=dict(
+                    bgcolor="#FFFFFF",
+                    font_color="#172B4D",
+                    bordercolor="#CBD5E1",
+                    font_size=13
+                )
+            )
+
+            st.plotly_chart(
+                fig_history,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Garis horizontal menunjukkan skala curah hujan "
+                "dalam milimeter, sedangkan garis vertikal "
+                "menunjukkan tahun pengamatan. Arahkan kursor "
+                "ke titik untuk melihat nilai setiap bulan."
+            )
+
+        else:
+            st.info(
+                "Grafik belum dapat ditampilkan karena "
+                "tidak ada data curah hujan valid."
+            )
+
+    with insight_col:
+
+        st.markdown("### Insight Analisis")
+
+        with st.container(border=True):
+
+            st.markdown("#### Pengamatan Terpilih")
+            st.markdown(
+                f"**{month_names[selected_month]} {selected_year}**"
+            )
+
+            if rainfall_value is not None and pd.notna(
+                rainfall_value
+            ):
+                st.markdown(f"### {rainfall_value:.1f} mm")
+                st.write(
+                    "Terdapat catatan curah hujan valid "
+                    "pada periode yang dipilih."
+                )
+            else:
+                st.markdown("### Tidak tersedia")
+                st.write(
+                    "Tidak ditemukan observasi valid. "
+                    "Nilai kosong tidak dianggap sebagai 0 mm."
+                )
+
+            st.divider()
+
+            st.markdown("#### Rata-rata Historis")
+
+            if not history_valid.empty:
+                st.markdown(f"### {average_rainfall:.1f} mm")
+                st.caption(
+                    f"Berdasarkan {len(history_valid)} "
+                    "observasi bulanan valid."
+                )
+            else:
+                st.write("Data tidak tersedia.")
+
+            st.divider()
+
+            st.markdown("#### Curah Hujan Tertinggi")
+
+            if not history_valid.empty:
+                highest_row = history_valid.loc[
+                    history_valid["rainfall_mm"].idxmax()
+                ]
+
+                st.markdown(
+                    f"**{month_names[int(highest_row['month'])]} "
+                    f"{int(highest_row['year'])}**"
+                )
+                st.markdown(
+                    f"### {highest_row['rainfall_mm']:.1f} mm"
+                )
+            else:
+                st.write("Data tidak tersedia.")
+
+            st.divider()
+
+            st.markdown("#### Curah Hujan Terendah")
+
+            if not history_valid.empty:
+                lowest_row = history_valid.loc[
+                    history_valid["rainfall_mm"].idxmin()
+                ]
+
+                st.markdown(
+                    f"**{month_names[int(lowest_row['month'])]} "
+                    f"{int(lowest_row['year'])}**"
+                )
+                st.markdown(
+                    f"### {lowest_row['rainfall_mm']:.1f} mm"
+                )
+            else:
+                st.write("Data tidak tersedia.")
+
+            st.divider()
+
+            st.markdown("#### Interpretasi")
+
+            if not history_valid.empty:
+
+                if rainfall_value is not None and pd.notna(
+                    rainfall_value
+                ):
+
+                    if rainfall_value > average_rainfall:
+                        interpretation = (
+                            "Curah hujan pada periode terpilih "
+                            "berada di atas rata-rata historis "
+                            "stasiun ini."
+                        )
+                    elif rainfall_value < average_rainfall:
+                        interpretation = (
+                            "Curah hujan pada periode terpilih "
+                            "berada di bawah rata-rata historis "
+                            "stasiun ini."
+                        )
+                    else:
+                        interpretation = (
+                            "Curah hujan pada periode terpilih "
+                            "sama dengan rata-rata historis "
+                            "stasiun ini."
+                        )
+
+                else:
+                    interpretation = (
+                        "Perbandingan belum dapat dilakukan "
+                        "karena data periode terpilih tidak tersedia."
+                    )
+
+                st.write(interpretation)
+
+            else:
+                st.write(
+                    "Belum cukup data untuk menyusun interpretasi."
+                )
 
     # -----------------------------------------------------
     # TABEL RIWAYAT PENGAMATAN
@@ -1598,7 +2351,9 @@ elif selected_page == "Detail Stasiun":
         ["year", "month", "rainfall_mm"]
     ].copy()
 
-    table_data["Bulan"] = table_data["month"].map(month_names)
+    table_data["Bulan"] = (
+        table_data["month"].map(month_names)
+    )
 
     table_data = table_data.rename(
         columns={
@@ -1611,8 +2366,8 @@ elif selected_page == "Detail Stasiun":
         ["Tahun", "Bulan", "Curah Hujan (mm)"]
     ]
 
-    table_data = table_data.sort_values(
-        ["Tahun", "Bulan"]
+    table_data["Curah Hujan (mm)"] = (
+        table_data["Curah Hujan (mm)"].round(1)
     )
 
     st.dataframe(
@@ -1622,7 +2377,7 @@ elif selected_page == "Detail Stasiun":
     )
 
     st.caption(
-        "Sumber data: SACA&D. Data kosong menunjukkan tidak ada "
-        "observasi valid, bukan curah hujan sebesar 0 mm."
+        "Sumber data: SACA&D. Data kosong menunjukkan tidak "
+        "ada observasi valid, bukan curah hujan sebesar 0 mm."
     )
 
