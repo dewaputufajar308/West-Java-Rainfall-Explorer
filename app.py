@@ -585,14 +585,14 @@ if selected_page == "Ringkasan":
                 feature["properties"]["average_rainfall_mm"] = None
                 feature["properties"]["station_count"] = 0
 
-        fig_map = px.choropleth_mapbox(
+        fig_map = px.choropleth_map(
             regional_average,
             geojson=map_geojson,
             locations="district",
             featureidkey="properties.wadmkk",
             color="average_rainfall_mm",
             color_continuous_scale="Blues",
-            mapbox_style="carto-positron",
+            map_style="carto-positron",
             zoom=6.7,
             center={
                 "lat": -6.85,
