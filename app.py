@@ -23,83 +23,332 @@ st.set_page_config(
 # =========================================================
 
 st.markdown("""
+
+
 <style>
-    .stApp {
-        background-color: #F5F7FA;
-        color: #1E293B;
-    }
 
-    [data-testid="stAppViewContainer"] {
-        background-color: #F5F7FA;
-    }
+/* =========================================
+   TEMA DASAR - MENGIKUTI TEMA STREAMLIT
+========================================= */
 
-    [data-testid="stHeader"] {
-        background-color: #F5F7FA;
-    }
+:root {
+    color-scheme: light dark;
+}
 
-    [data-testid="stSidebar"] {
-        background-color: #142B45;
-    }
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stHeader"] {
+    background-color: var(--background-color) !important;
+    color: var(--text-color) !important;
+}
 
-    [data-testid="stSidebar"] * {
-        color: #FFFFFF !important;
-    }
+[data-testid="stMain"] h1,
+[data-testid="stMain"] h2,
+[data-testid="stMain"] h3,
+[data-testid="stMain"] p,
+[data-testid="stMain"] label,
+[data-testid="stMain"] span {
+    color: var(--text-color);
+}
 
-    [data-testid="stMain"] {
-        color: #1E293B;
-    }
+/* Identitas judul */
+.main-header {
+    font-size: 30px;
+    font-weight: 750;
+    color: var(--text-color) !important;
+    margin-bottom: 2px;
+}
 
-    [data-testid="stMain"] h1,
-    [data-testid="stMain"] h2,
-    [data-testid="stMain"] h3,
-    [data-testid="stMain"] p,
-    [data-testid="stMain"] label,
-    [data-testid="stMain"] span {
-        color: #1E293B;
+.sub-header {
+    font-size: 14px;
+    color: var(--text-color) !important;
+    opacity: 0.72;
+    margin-bottom: 24px;
+}
+
+.section-header {
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--text-color) !important;
+    margin-top: 18px;
+    margin-bottom: 12px;
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+section[data-testid="stSidebar"] {
+    background-color: #142B45 !important;
+}
+
+/* Sidebar terbuka */
+section[data-testid="stSidebar"][aria-expanded="true"] {
+    width: 270px !important;
+    min-width: 270px !important;
+}
+
+/* Sidebar tertutup: lepaskan ruang layout */
+section[data-testid="stSidebar"][aria-expanded="false"] {
+    width: 0 !important;
+    min-width: 0 !important;
+    flex: 0 0 0 !important;
+    overflow: hidden !important;
+}
+
+section[data-testid="stSidebar"] > div {
+    background-color: #142B45 !important;
+}
+
+/* Tulisan sidebar */
+section[data-testid="stSidebar"] * {
+    color: #FFFFFF !important;
+}
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {
+    font-size: 20px !important;
+    line-height: 1.4 !important;
+}
+
+/* Navigasi */
+section[data-testid="stSidebar"] div[role="radiogroup"] label {
+    min-height: 44px !important;
+    padding: 9px 10px !important;
+    margin-bottom: 5px !important;
+    border-radius: 8px !important;
+    cursor: pointer !important;
+}
+
+section[data-testid="stSidebar"] div[role="radiogroup"] label p {
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+    font-weight: 500 !important;
+}
+
+/* Hover navigasi */
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
+    background-color: rgba(255,255,255,0.12) !important;
+}
+
+/* =========================================
+   TOMBOL BUKA DAN TUTUP SIDEBAR
+========================================= */
+
+/* Tombol bawaan Streamlit */
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stSidebarExpandButton"],
+[data-testid="collapsedControl"] {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* Ukuran area tombol */
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stSidebarExpandButton"] button,
+[data-testid="collapsedControl"] button {
+    min-width: 42px !important;
+    min-height: 42px !important;
+    cursor: pointer !important;
+}
+
+/* Jangan sembunyikan tombol berdasarkan posisi */
+
+/* =========================================
+   KARTU STATISTIK
+========================================= */
+
+div[data-testid="stMetric"] {
+    background-color: var(--secondary-background-color) !important;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(128,128,128,0.25);
+    min-width: 0;
+}
+
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] [data-testid="stMetricValue"],
+div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
+    color: var(--text-color) !important;
+}
+
+/* =========================================
+   INPUT DAN KOMPONEN
+========================================= */
+
+[data-testid="stAlert"] {
+    color: var(--text-color);
+}
+
+[data-testid="stTextInput"],
+[data-testid="stSelectbox"],
+[data-testid="stMultiSelect"],
+[data-testid="stDateInput"] {
+    max-width: 100%;
+}
+
+/* =========================================
+   GRAFIK DAN TABEL
+========================================= */
+
+[data-testid="stPlotlyChart"],
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 12px;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media screen and (max-width: 992px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 2rem;
+        padding-right: 2rem;
     }
 
     .main-header {
-        font-size: 30px;
-        font-weight: 750;
-        color: #142B45 !important;
-        margin-bottom: 2px;
-    }
-
-    .sub-header {
-        font-size: 14px;
-        color: #64748B !important;
-        margin-bottom: 24px;
+        font-size: 27px;
     }
 
     .section-header {
-        font-size: 20px;
-        font-weight: 650;
-        color: #142B45 !important;
-        margin-top: 18px;
-        margin-bottom: 12px;
+        font-size: 19px;
     }
 
     div[data-testid="stMetric"] {
-        background: #FFFFFF;
-        padding: 18px;
-        border-radius: 12px;
-        border: 1px solid #E2E8F0;
+        padding: 14px;
+    }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media screen and (max-width: 768px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1rem;
+        padding-right: 1rem;
+        padding-top: 1rem;
     }
 
-    div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] [data-testid="stMetricValue"],
-    div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
-        color: #1E293B !important;
+    .main-header {
+        font-size: 23px;
+        line-height: 1.3;
+    }
+
+    .sub-header {
+        font-size: 13px;
+        margin-bottom: 18px;
+    }
+
+    .section-header {
+        font-size: 18px;
+        margin-top: 14px;
+    }
+
+    section[data-testid="stSidebar"][aria-expanded="true"] {
+        width: min(280px, 82vw) !important;
+        min-width: min(280px, 82vw) !important;
+    }
+
+    section[data-testid="stSidebar"][aria-expanded="false"] {
+        width: 0 !important;
+        min-width: 0 !important;
+        flex: 0 0 0 !important;
+    }
+
+    section[data-testid="stSidebar"] > div {
+        width: 100% !important;
+    }
+
+    section[data-testid="stSidebar"] div[role="radiogroup"] label {
+        min-height: 46px !important;
+        padding: 10px 12px !important;
+    }
+
+    section[data-testid="stSidebar"] div[role="radiogroup"] label p {
+        font-size: 16px !important;
+    }
+
+    [data-testid="stSidebarCollapseButton"] button,
+    [data-testid="stSidebarExpandButton"] button,
+    [data-testid="collapsedControl"] button {
+        min-width: 44px !important;
+        min-height: 44px !important;
+    }
+
+    [data-testid="stPlotlyChart"] {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: hidden;
+    }
+
+    div[data-testid="stMetric"] {
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        font-size: 22px;
+        overflow-wrap: anywhere;
+    }
+
+    div[data-testid="stMetric"] label {
+        font-size: 12px;
+    }
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {
+        overflow-x: auto;
     }
 
     .stTabs [data-baseweb="tab-list"] {
-        gap: 12px;
+        gap: 5px;
+        overflow-x: auto;
+    }
+}
+
+/* =========================================
+   MOBILE KECIL
+========================================= */
+
+@media screen and (max-width: 480px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
     }
 
-    [data-testid="stAlert"] {
-        color: #1E293B;
+    .main-header {
+        font-size: 21px;
     }
+
+    .section-header {
+        font-size: 17px;
+    }
+
+    div[data-testid="stMetric"] {
+        padding: 10px;
+    }
+
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        font-size: 20px;
+    }
+}
+
 </style>
+
+
 """, unsafe_allow_html=True)
 
 # =========================================================
@@ -298,198 +547,192 @@ if selected_page == "Ringkasan":
     # -----------------------------------------------------
 
     main_col, insight_col = st.columns(
-        [2.5, 1],
+        [1.8, 1.2],
         gap="large"
     )
 
     with main_col:
 
-        map_col, ranking_col = st.columns(
-            [1.5, 1],
-            gap="medium"
+    # -------------------------------------------------
+    # PETA PERSEBARAN CURAH HUJAN
+    # -------------------------------------------------
+
+
+        st.markdown("### Sebaran Curah Hujan per Wilayah")
+
+        map_data = regional_average.set_index("district")
+
+        map_geojson = json.loads(json.dumps(geojson))
+
+        for feature in map_geojson["features"]:
+
+            district_name = feature["properties"].get("wadmkk")
+
+            if district_name in map_data.index:
+
+                row = map_data.loc[district_name]
+
+                feature["properties"]["average_rainfall_mm"] = (
+                    float(row["average_rainfall_mm"])
+                )
+
+                feature["properties"]["station_count"] = (
+                    int(row["station_count"])
+                )
+
+            else:
+
+                feature["properties"]["average_rainfall_mm"] = None
+                feature["properties"]["station_count"] = 0
+
+        fig_map = px.choropleth_mapbox(
+            regional_average,
+            geojson=map_geojson,
+            locations="district",
+            featureidkey="properties.wadmkk",
+            color="average_rainfall_mm",
+            color_continuous_scale="Blues",
+            mapbox_style="carto-positron",
+            zoom=6.7,
+            center={
+                "lat": -6.85,
+                "lon": 107.6
+            },
+            opacity=0.80,
+            hover_name="district",
+            hover_data={
+                "average_rainfall_mm": ":.1f",
+                "station_count": True,
+                "district": False
+            },
+            labels={
+                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
+                "station_count": "Jumlah Stasiun"
+            }
         )
 
-        # -------------------------------------------------
-        # PETA PERSEBARAN CURAH HUJAN
-        # -------------------------------------------------
+        fig_map.update_traces(
+            marker_line_width=1,
+            marker_line_color="white"
+        )
 
-        with map_col:
-
-            st.markdown("### Sebaran Curah Hujan per Wilayah")
-
-            map_data = regional_average.set_index("district")
-
-            map_geojson = json.loads(json.dumps(geojson))
-
-            for feature in map_geojson["features"]:
-
-                district_name = feature["properties"].get("wadmkk")
-
-                if district_name in map_data.index:
-
-                    row = map_data.loc[district_name]
-
-                    feature["properties"]["average_rainfall_mm"] = (
-                        float(row["average_rainfall_mm"])
-                    )
-
-                    feature["properties"]["station_count"] = (
-                        int(row["station_count"])
-                    )
-
-                else:
-
-                    feature["properties"]["average_rainfall_mm"] = None
-                    feature["properties"]["station_count"] = 0
-
-            fig_map = px.choropleth_mapbox(
-                regional_average,
-                geojson=map_geojson,
-                locations="district",
-                featureidkey="properties.wadmkk",
-                color="average_rainfall_mm",
-                color_continuous_scale="Blues",
-                mapbox_style="carto-positron",
-                zoom=6.7,
-                center={
-                    "lat": -6.85,
-                    "lon": 107.6
-                },
-                opacity=0.80,
-                hover_name="district",
-                hover_data={
-                    "average_rainfall_mm": ":.1f",
-                    "station_count": True,
-                    "district": False
-                },
-                labels={
-                    "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
-                    "station_count": "Jumlah Stasiun"
-                }
+        fig_map.update_layout(
+            template="plotly_white",
+            font=dict(color="#1E293B"),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            height=520,
+            margin=dict(
+                l=0,
+                r=0,
+                t=10,
+                b=0
+            ),
+            coloraxis_colorbar=dict(
+                title="Curah Hujan (mm)",
+                tickfont=dict(color="#1E293B"),
+                title_font=dict(color="#1E293B")
             )
+        )
 
-            fig_map.update_traces(
-                marker_line_width=1,
-                marker_line_color="white"
+        st.plotly_chart(
+            fig_map,
+            use_container_width=True
+        )
+
+        st.caption(
+            "Warna biru yang semakin gelap menunjukkan "
+            "rata-rata curah hujan yang semakin tinggi. "
+            "Wilayah tanpa stasiun terpilih tidak memiliki data."
+        )
+
+    # -------------------------------------------------
+    # GRAFIK PERINGKAT WILAYAH
+    # -------------------------------------------------
+
+
+        st.markdown("### 10 Wilayah dengan Curah Hujan Tertinggi")
+
+        ranking = (
+            regional_average
+            .sort_values(
+                "average_rainfall_mm",
+                ascending=False
             )
+            .head(10)
+            .sort_values(
+                "average_rainfall_mm",
+                ascending=True
+            )
+        )
 
-            fig_map.update_layout(
-                template="plotly_white",
-                font=dict(color="#1E293B"),
-                paper_bgcolor="#FFFFFF",
-                plot_bgcolor="#FFFFFF",
-                height=570,
-                margin=dict(
-                    l=0,
-                    r=0,
-                    t=10,
-                    b=0
-                ),
-                coloraxis_colorbar=dict(
-                    title="Curah Hujan (mm)",
-                    tickfont=dict(color="#1E293B"),
-                    title_font=dict(color="#1E293B")
+        fig_rank = px.bar(
+            ranking,
+            x="average_rainfall_mm",
+            y="district",
+            orientation="h",
+            text="average_rainfall_mm",
+            color="average_rainfall_mm",
+            color_continuous_scale="Blues",
+            labels={
+                "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
+                "district": "Kabupaten/Kota"
+            }
+        )
+
+        fig_rank.update_traces(
+            texttemplate="%{text:.1f}",
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(
+                color="#1E293B",
+                size=11
+            )
+        )
+
+        fig_rank.update_layout(
+            template="plotly_white",
+            font=dict(
+                color="#1E293B",
+                size=11
+            ),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            height=430,
+            showlegend=False,
+            coloraxis_showscale=False,
+            margin=dict(
+                l=5,
+                r=35,
+                t=10,
+                b=45
+            ),
+            yaxis_title=None,
+            xaxis_title="Rata-rata Curah Hujan (mm)",
+            xaxis=dict(
+                showgrid=True,
+                gridcolor="#E5E7EB",
+                zeroline=False
+            ),
+            yaxis=dict(
+                tickfont=dict(
+                    color="#1E293B"
                 )
             )
+        )
 
-            st.plotly_chart(
-                fig_map,
-                use_container_width=True
-            )
+        st.plotly_chart(
+            fig_rank,
+            use_container_width=True
+        )
 
-            st.caption(
-                "Warna biru yang semakin gelap menunjukkan "
-                "rata-rata curah hujan yang semakin tinggi. "
-                "Wilayah tanpa stasiun terpilih tidak memiliki data."
-            )
+        st.caption(
+            "Peringkat disusun berdasarkan rata-rata curah hujan "
+            "setiap kabupaten/kota selama 2021–2025."
+        )
 
-        # -------------------------------------------------
-        # GRAFIK PERINGKAT WILAYAH
-        # -------------------------------------------------
+# -----------------------------------------------------
 
-        with ranking_col:
-
-            st.markdown("### 10 Wilayah dengan Curah Hujan Tertinggi")
-
-            ranking = (
-                regional_average
-                .sort_values(
-                    "average_rainfall_mm",
-                    ascending=False
-                )
-                .head(10)
-                .sort_values(
-                    "average_rainfall_mm",
-                    ascending=True
-                )
-            )
-
-            fig_rank = px.bar(
-                ranking,
-                x="average_rainfall_mm",
-                y="district",
-                orientation="h",
-                text="average_rainfall_mm",
-                color="average_rainfall_mm",
-                color_continuous_scale="Blues",
-                labels={
-                    "average_rainfall_mm": "Rata-rata Curah Hujan (mm)",
-                    "district": "Kabupaten/Kota"
-                }
-            )
-
-            fig_rank.update_traces(
-                texttemplate="%{text:.1f}",
-                textposition="outside",
-                cliponaxis=False,
-                textfont=dict(
-                    color="#1E293B",
-                    size=11
-                )
-            )
-
-            fig_rank.update_layout(
-                template="plotly_white",
-                font=dict(
-                    color="#1E293B",
-                    size=11
-                ),
-                paper_bgcolor="#FFFFFF",
-                plot_bgcolor="#FFFFFF",
-                height=570,
-                showlegend=False,
-                coloraxis_showscale=False,
-                margin=dict(
-                    l=5,
-                    r=35,
-                    t=10,
-                    b=45
-                ),
-                yaxis_title=None,
-                xaxis_title="Rata-rata Curah Hujan (mm)",
-                xaxis=dict(
-                    showgrid=True,
-                    gridcolor="#E5E7EB",
-                    zeroline=False
-                ),
-                yaxis=dict(
-                    tickfont=dict(
-                        color="#1E293B"
-                    )
-                )
-            )
-
-            st.plotly_chart(
-                fig_rank,
-                use_container_width=True
-            )
-
-            st.caption(
-                "Peringkat disusun berdasarkan rata-rata curah hujan "
-                "setiap kabupaten/kota selama 2021–2025."
-            )
-
-    # -----------------------------------------------------
     # PANEL INSIGHT ANALISIS
     # -----------------------------------------------------
 
