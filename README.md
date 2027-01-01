@@ -1,125 +1,248 @@
-# West Java Rainfall Explorer
 
-An interactive data visualization application for exploring historical monthly rainfall patterns across districts and cities in West Java, Indonesia, from 2021 to 2025.
 
-## Project Overview
+# 🌧️ West Java Rainfall Explorer
 
-West Java Rainfall Explorer is developed to help environmental analysts explore historical rainfall characteristics across West Java.
+**Dashboard Interaktif Analisis Curah Hujan Wilayah Jawa Barat (2021–2025)**
 
-The application provides interactive visualizations to compare rainfall between regions, examine monthly rainfall trends, explore the relationship between station elevation and rainfall, and inspect individual weather station observations.
+Aplikasi ini merupakan dashboard interaktif berbasis web yang dikembangkan untuk mengeksplorasi karakteristik dan pola curah hujan historis pada kabupaten/kota di Provinsi Jawa Barat selama periode 2021–2025.
 
-This application is an exploratory analysis tool. It does not replace official meteorological forecasts or comprehensive environmental assessments.
+**Akses Aplikasi:**  
+https://west-java-rainfall-explorer-aine5motbmhy7qgkrjruxu.streamlit.app/
 
-## Target Users
+**Repositori GitHub:**  
+https://github.com/dewaputufajar308/West-Java-Rainfall-Explorer
 
-Environmental analysts working at district and city Environmental Agencies (Dinas Lingkungan Hidup / DLH).
+## 1. Deskripsi Proyek
 
-## Research Questions
+West Java Rainfall Explorer merupakan aplikasi visualisasi data interaktif yang bertujuan membantu pengguna memahami persebaran dan karakteristik curah hujan di wilayah Jawa Barat.
 
-The application helps users answer five questions:
+Aplikasi ini menyediakan berbagai visualisasi dan analisis statistik untuk mengeksplorasi perbedaan curah hujan antarwilayah, pola curah hujan bulanan, hubungan antara elevasi stasiun pengamatan dan curah hujan, serta catatan curah hujan pada masing-masing stasiun.
 
-1. Which district or city in West Java has the highest average rainfall during 2021–2025?
-2. How does average rainfall compare between two selected districts or cities?
-3. How does the monthly rainfall pattern change in a selected district or city?
-4. What is the relationship between weather station elevation and average rainfall?
-5. What rainfall was recorded at a selected station in a particular month and year?
+Dashboard ini dikembangkan untuk mendukung eksplorasi data lingkungan dan memberikan informasi historis curah hujan secara lebih mudah melalui visualisasi interaktif.
 
-## Application Features
+## 2. Fitur Aplikasi
 
-### 1. Overview
-Provides general rainfall statistics, a regional map, and a ranking of districts and cities.
+Aplikasi terdiri atas lima halaman utama:
 
-### 2. Regional Comparison
-Allows users to compare average rainfall between two selected regions over a chosen period.
+### 2.1. Ringkasan
 
-### 3. Monthly Rainfall Trends
-Displays monthly rainfall patterns for a selected district or city.
+Menyajikan gambaran umum dataset curah hujan Jawa Barat, meliputi:
+- Jumlah stasiun pengamatan yang digunakan.
+- Jumlah kabupaten/kota yang tercakup dalam analisis.
+- Jumlah observasi curah hujan yang valid.
+- Persentase kelengkapan data.
+- Peta persebaran rata-rata curah hujan per kabupaten/kota.
+- Peringkat wilayah berdasarkan rata-rata curah hujan.
+- Insight analisis untuk membantu memahami hasil visualisasi.
 
-### 4. Elevation Relationship
-Explores the relationship between station elevation and average rainfall using Spearman correlation and a grouped bar chart.
+### 2.2. Perbandingan Wilayah
 
-### 5. Station Details
-Allows users to inspect rainfall observations by district, station, month, and year.
+Memungkinkan pengguna membandingkan rata-rata curah hujan antara dua kabupaten/kota berdasarkan rentang tahun yang dipilih.
 
-## Dataset
+Fitur yang tersedia:
+- Pemilihan dua kabupaten/kota.
+- Pemilihan rentang tahun pengamatan.
+- Perbandingan rata-rata curah hujan.
+- Perhitungan selisih rata-rata curah hujan.
+- Grafik perbandingan dan insight analisis.
 
-Rainfall data source: South and Southeast Asian Climate Assessment & Dataset (SACA&D).
+### 2.3. Tren Curah Hujan
 
-- Geographic coverage: West Java, Indonesia.
-- Observation period: 2021–2025.
-- Selected stations: 445.
-- Monthly records: 26,700.
-- Valid rainfall observations: 24,296.
-- Data completeness: approximately 91%.
+Menyajikan pola perubahan curah hujan bulanan pada kabupaten/kota yang dipilih.
 
-## Data Processing
+Fitur yang tersedia:
+- Pemilihan kabupaten/kota.
+- Pemilihan rentang tahun.
+- Visualisasi tren curah hujan bulanan.
+- Identifikasi bulan dengan curah hujan relatif tertinggi dan terendah.
+- Ringkasan statistik pendukung.
 
-1. Extracted monthly precipitation records from SACA&D source files.
-2. Selected observation stations located in West Java.
-3. Converted precipitation values into millimeters using the source unit conversion factor.
-4. Converted the missing-value code (-999999) into missing values.
-5. Selected stations with at least 48 valid monthly observations.
-6. Combined rainfall records with station metadata.
-7. Validated station identifiers, duplicate records, and missing observations.
+### 2.4. Hubungan Elevasi
 
-Missing rainfall observations are not treated as zero rainfall.
+Mengeksplorasi hubungan antara ketinggian stasiun pengamatan dan rata-rata curah hujan.
 
-Regional averages are calculated from station-level averages. They are not spatially interpolated estimates of rainfall across entire administrative areas.
+Analisis yang disediakan meliputi:
+- Pengelompokan stasiun berdasarkan elevasi.
+- Perbandingan rata-rata curah hujan antar kelompok elevasi.
+- Analisis korelasi menggunakan metode Spearman.
+- Insight mengenai hubungan elevasi dan curah hujan.
 
-## Technologies
+Hasil analisis bersifat eksploratif dan tidak dapat digunakan untuk menyimpulkan hubungan sebab-akibat.
 
-- Python
-- Streamlit
-- Pandas
-- NumPy
-- Plotly
-- SciPy
-- Google Colab
-- Git and GitHub
+### 2.5. Detail Stasiun
 
-## Project Structure
+Menyajikan informasi curah hujan historis pada stasiun pengamatan tertentu.
+
+Pengguna dapat memilih:
+- Kabupaten/kota.
+- Stasiun pengamatan.
+- Tahun pengamatan.
+- Bulan pengamatan.
+
+Halaman ini menampilkan nilai curah hujan pada periode yang dipilih, riwayat curah hujan stasiun, serta ringkasan statistik pendukung.
+
+## 3. Dataset
+
+### 3.1. Sumber Data
+
+Data curah hujan yang digunakan diperoleh dari **Southeast Asian Climate Assessment & Dataset (SACA&D)** melalui data indeks curah hujan bulanan (`indexRR`).
+
+Periode data yang dianalisis adalah:
+
+**Januari 2021 – Desember 2025**
+
+### 3.2. Ringkasan Dataset
+
+| Keterangan | Jumlah |
+|---|---:|
+| Cakupan wilayah | Jawa Barat, Indonesia |
+| Periode pengamatan | 2021–2025 |
+| Stasiun pengamatan terpilih | 445 |
+| Kabupaten/kota yang tercakup | 26 |
+| Total catatan stasiun-bulan | 26.700 |
+| Observasi curah hujan valid | 24.296 |
+| Observasi curah hujan kosong | 2.404 |
+| Kelengkapan data | 91,0% |
+
+### 3.3. Berkas Dataset
+
+Berkas data yang digunakan dalam proyek ini meliputi:
+
+| Nama Berkas | Keterangan |
+|---|---|
+| `west_java_rainfall_corrected_2021_2025.csv` | Dataset curah hujan bulanan yang telah dikoreksi dan disiapkan untuk analisis. |
+| `west_java_station_completeness_2021_2025.csv` | Informasi kelengkapan data setiap stasiun pengamatan. |
+| `west_java_station_metadata.csv` | Metadata stasiun pengamatan. |
+| `west_java_boundary.geojson` | Data batas administratif wilayah Jawa Barat. |
+
+### 3.4. Proses Persiapan Data
+
+Tahapan persiapan dataset meliputi:
+
+1. Memilih stasiun pengamatan yang berada di dalam batas administratif Provinsi Jawa Barat.
+2. Mengambil catatan curah hujan bulanan selama periode 2021–2025.
+3. Mengonversi satuan asli data curah hujan SACA&D ke dalam milimeter (mm).
+4. Mengidentifikasi nilai yang tidak tersedia dan merepresentasikannya sebagai nilai kosong.
+5. Memilih stasiun dengan minimal 48 observasi bulanan valid dari total 60 bulan atau tingkat kelengkapan minimal 80%.
+6. Menggabungkan data curah hujan dengan metadata stasiun untuk membentuk dataset akhir yang siap dianalisis.
+
+Berdasarkan kriteria tersebut, sebanyak 445 stasiun pengamatan terpilih untuk digunakan dalam analisis.
+
+Nilai curah hujan yang kosong tidak diubah menjadi nol dan tidak dilakukan imputasi terhadap data yang hilang.
+
+## 4. Metodologi Analisis
+
+### 4.1. Rata-rata Curah Hujan Wilayah
+
+Perhitungan rata-rata curah hujan wilayah dilakukan melalui dua tahap.
+
+Pertama, menghitung rata-rata curah hujan dari observasi bulanan valid pada setiap stasiun. Kedua, menghitung rata-rata dari seluruh nilai rata-rata stasiun yang berada pada kabupaten/kota yang sama.
+
+Pendekatan ini memberikan bobot yang sama kepada setiap stasiun pengamatan dalam perhitungan rata-rata wilayah.
+
+### 4.2. Analisis Tren Curah Hujan Bulanan
+
+Analisis tren dilakukan dengan menghitung rata-rata curah hujan pada setiap bulan kalender berdasarkan nilai rata-rata stasiun di kabupaten/kota yang dipilih dan rentang tahun pengamatan.
+
+Hasilnya digunakan untuk mengidentifikasi pola perubahan curah hujan bulanan serta periode dengan curah hujan relatif tinggi dan rendah.
+
+### 4.3. Analisis Hubungan Elevasi dan Curah Hujan
+
+Analisis hubungan elevasi dan curah hujan dilakukan menggunakan metode **korelasi peringkat Spearman (Spearman's Rank Correlation)**.
+
+Metode ini digunakan untuk mengukur arah dan kekuatan hubungan monotonik antara elevasi stasiun pengamatan dan rata-rata curah hujan.
+
+### 4.4. Penanganan Data Hilang
+
+Observasi curah hujan yang tidak tersedia diperlakukan sebagai nilai kosong (*missing value*).
+
+Data tersebut tidak dianggap sebagai curah hujan nol dan dikeluarkan dari perhitungan yang membutuhkan nilai curah hujan valid.
+
+## 5. Teknologi yang Digunakan
+
+| Teknologi | Kegunaan |
+|---|---|
+| Python | Bahasa pemrograman utama |
+| Streamlit | Pengembangan aplikasi web interaktif |
+| Pandas | Pengolahan dan agregasi data |
+| NumPy | Operasi numerik |
+| Plotly | Pembuatan grafik dan peta interaktif |
+| SciPy | Analisis statistik |
+| GeoJSON | Representasi batas administratif wilayah |
+
+## 6. Struktur Proyek
 
 ```text
 West-Java-Rainfall-Explorer/
+│
 ├── app.py
 ├── requirements.txt
 ├── README.md
-├── .gitignore
+│
+├── assets/
+│   └── west_java_mountain_banner.png
+│
 └── data/
-    ├── west_java_boundary.geojson
     ├── west_java_rainfall_corrected_2021_2025.csv
     ├── west_java_station_completeness_2021_2025.csv
-    └── west_java_station_metadata.csv
-  
-Installation and Usage
-1. Clone the repository
+    ├── west_java_station_metadata.csv
+    └── west_java_boundary.geojson
+```
+
+## 7. Panduan Instalasi dan Penggunaan
+
+Aplikasi dapat dijalankan secara lokal melalui langkah berikut.
+
+### Langkah 1. Mengunduh repositori
+
+```bash
 git clone https://github.com/dewaputufajar308/West-Java-Rainfall-Explorer.git
 cd West-Java-Rainfall-Explorer
+```
 
+### Langkah 2. Menginstal dependensi
 
-2. Install dependencies
+```bash
 pip install -r requirements.txt
+```
 
+### Langkah 3. Menjalankan aplikasi
 
-3. Run the application
+```bash
 streamlit run app.py
+```
 
+Setelah berhasil dijalankan, aplikasi dapat diakses melalui alamat:
 
-The application will be available at http://localhost:8501.
-Limitations
-- Analysis is limited to selected stations with sufficient data availability.
-- Station distribution varies across districts and cities.
-- Some administrative areas may have no selected observation stations.
-- Regional averages represent available station observations, not complete area-wide rainfall estimates.
-- Correlation does not establish causation.
-- The application analyzes historical observations and does not provide rainfall forecasts.
-Data Source and Acknowledgment
-Rainfall data: South and Southeast Asian Climate Assessment & Dataset (SACA&D).
+```text
+http://localhost:8501
+```
 
-Administrative boundary data: Indonesian administrative boundary data used for regional visualization.
+Pengguna juga dapat langsung membuka aplikasi melalui tautan deployment tanpa perlu melakukan instalasi:
 
-This project is developed for academic purposes as part of a Data Visualization course.
-Author
-Dewa Putu Fajar Wijayakusuma
+https://west-java-rainfall-explorer-aine5motbmhy7qgkrjruxu.streamlit.app/
 
-West Java Rainfall Explorer | 2021–2025
+## 8. Deployment
+
+Aplikasi ini di-deploy menggunakan **Streamlit Community Cloud** dan terhubung dengan repositori GitHub proyek.
+
+Dengan deployment tersebut, aplikasi dapat diakses secara publik melalui peramban web tanpa mengharuskan pengguna menginstal Python atau menjalankan aplikasi secara lokal.
+
+## 9. Keterbatasan Analisis
+
+Beberapa hal yang perlu diperhatikan ketika menginterpretasikan hasil analisis:
+
+- Analisis menggunakan data dari stasiun pengamatan terpilih dan bukan hasil interpolasi spasial seluruh wilayah.
+- Rata-rata curah hujan wilayah menggunakan pembobotan yang sama untuk setiap stasiun terpilih.
+- Pemilihan stasiun didasarkan pada ambang kelengkapan data minimal 80%.
+- Data curah hujan yang hilang tidak dilakukan imputasi.
+- Analisis elevasi menunjukkan hubungan statistik dan tidak membuktikan hubungan sebab-akibat.
+- Cakupan geografis mengikuti geometri batas administratif yang digunakan dalam proyek.
+
+## 10. Pengembang
+
+**Dewa Putu Fajar Wijayakusuma**  
+Telkom University
+
+Proyek: **West Java Rainfall Explorer**
+
