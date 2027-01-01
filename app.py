@@ -527,6 +527,47 @@ div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
     }
 }
 
+
+/* =========================================
+   KPI CARD - KONSISTENSI LIGHT & DARK MODE
+========================================= */
+
+.kpi-card .kpi-label {
+    color: #475569 !important;
+    opacity: 1 !important;
+}
+
+.kpi-card .kpi-value {
+    color: #142B45 !important;
+}
+
+.kpi-card .kpi-divider {
+    opacity: 0.8;
+}
+
+
+
+/* =========================================
+   DROPDOWN LABEL - LIGHT & DARK MODE
+========================================= */
+
+/* Dark Mode */
+html[data-theme="dark"] div[data-testid="stSelectbox"] label,
+[data-theme="dark"] div[data-testid="stSelectbox"] label {
+    color: #FFFFFF !important;
+}
+
+/* Light Mode */
+html[data-theme="light"] div[data-testid="stSelectbox"] label,
+[data-theme="light"] div[data-testid="stSelectbox"] label {
+    color: #142B45 !important;
+}
+
+/* Memastikan teks label ikut terbaca */
+div[data-testid="stSelectbox"] label p {
+    color: inherit !important;
+}
+
 </style>
 
 
@@ -1092,7 +1133,7 @@ elif selected_page == "Perbandingan Wilayah":
         div[data-testid="stSelectbox"] label {
             font-size: 14px !important;
             font-weight: 600 !important;
-            color: #1E293B !important;
+            color: var(--text-color) !important;
         }
 
         div[data-testid="stSelectbox"] div[data-baseweb="select"] {
