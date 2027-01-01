@@ -6,6 +6,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 import json
 import os
+import textwrap
+from pathlib import Path
 
 # =========================================================
 # PAGE CONFIGURATION
@@ -346,6 +348,185 @@ div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
     }
 }
 
+
+/* =========================================
+   HERO HEADER
+========================================= */
+
+.hero-header {
+    position: relative;
+    overflow: hidden;
+    min-height: 155px;
+    padding: 30px 36px;
+    margin-bottom: 24px;
+    border-radius: 15px;
+    background-size: cover;
+    background-position: center 48%;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 5px 18px rgba(15,35,60,0.15);
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    border-left: 5px solid #7DD3FC;
+    padding-left: 22px;
+}
+
+.hero-eyebrow {
+    color: #7DD3FC !important;
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: 1.2px;
+    margin-bottom: 5px;
+}
+
+.hero-title {
+    color: #FFFFFF !important;
+    font-size: 31px;
+    line-height: 1.2;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+}
+
+.hero-subtitle {
+    color: #FFFFFF !important;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* =========================================
+   KPI CARDS
+========================================= */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 10px 0 22px 0;
+}
+
+.kpi-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 17px 15px;
+    border-radius: 13px;
+    border: 1px solid var(--kpi-border);
+    background: var(--kpi-bg);
+    min-width: 0;
+}
+
+.kpi-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    background: var(--kpi-icon-bg);
+    color: var(--kpi-color);
+}
+
+
+.kpi-icon .kpi-emoji {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 25px;
+    line-height: 1;
+}
+
+.kpi-icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: currentColor;
+}
+
+.kpi-divider {
+    width: 1px;
+    height: 43px;
+    background: var(--kpi-border);
+    flex-shrink: 0;
+}
+
+.kpi-label {
+    font-size: 12px;
+    color: var(--text-color);
+    opacity: 0.8;
+    margin-bottom: 4px;
+}
+
+.kpi-value {
+    font-size: 27px;
+    line-height: 1.2;
+    font-weight: 800;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+.kpi-blue {
+    --kpi-bg: #EFF7FF;
+    --kpi-border: #B7D9FA;
+    --kpi-icon-bg: #DCEEFF;
+    --kpi-color: #1672C4;
+}
+
+.kpi-green {
+    --kpi-bg: #F0FAF3;
+    --kpi-border: #B9E4C5;
+    --kpi-icon-bg: #DDF4E4;
+    --kpi-color: #159447;
+}
+
+.kpi-purple {
+    --kpi-bg: #F7F3FF;
+    --kpi-border: #D9C9FA;
+    --kpi-icon-bg: #EAE1FF;
+    --kpi-color: #7544C8;
+}
+
+.kpi-yellow {
+    --kpi-bg: #FFFAEC;
+    --kpi-border: #F4D991;
+    --kpi-icon-bg: #FFF0C2;
+    --kpi-color: #C58A00;
+}
+
+@media (max-width: 900px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .hero-header {
+        min-height: 135px;
+        padding: 22px 18px;
+    }
+
+    .hero-title {
+        font-size: 23px;
+    }
+
+    .hero-subtitle {
+        font-size: 12px;
+    }
+
+    .kpi-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .kpi-card {
+        padding: 13px;
+    }
+}
+
 </style>
 
 
@@ -432,27 +613,63 @@ selected_page = st.sidebar.radio(
 )
 
 st.sidebar.markdown("---")
-st.sidebar.caption("INFORMASI DATA")
-st.sidebar.write("📍 Jawa Barat, Indonesia")
-st.sidebar.write("📅 2021 – 2025")
-st.sidebar.write("🌧️ Curah hujan bulanan")
+
+st.sidebar.caption("APPLICATION DEVELOPED BY")
+
+st.sidebar.markdown(
+    "**Dewa Putu Fajar W**"
+)
+
+st.sidebar.caption("Telkom University")
+
 st.sidebar.markdown("---")
-st.sidebar.caption("Sumber: SACA&D")
+
+st.sidebar.markdown("---")
 
 # =========================================================
 # GLOBAL HEADER
 # =========================================================
 
-st.markdown(
-    '<div class="main-header">Jelajah Curah Hujan Jawa Barat</div>',
-    unsafe_allow_html=True
+# GLOBAL HERO HEADER
+banner_path = (
+    Path(__file__).parent
+    / "assets"
+    / "west_java_mountain_banner.png"
 )
 
-st.markdown(
-    '<div class="sub-header">'
-    'Analisis Historis Curah Hujan | Jawa Barat, Indonesia | 2021–2025'
-    '</div>',
-    unsafe_allow_html=True
+import base64
+
+banner_base64 = base64.b64encode(
+    banner_path.read_bytes()
+).decode("utf-8")
+
+st.html(
+    textwrap.dedent(f"""
+    <div class="hero-header"
+         style="background-image:
+         linear-gradient(90deg,
+         rgba(8,35,65,0.94) 0%,
+         rgba(8,35,65,0.78) 48%,
+         rgba(8,35,65,0.15) 100%),
+         url('data:image/png;base64,{banner_base64}');">
+
+        <div class="hero-content">
+            <div class="hero-eyebrow">
+                WEST JAVA RAINFALL EXPLORER
+            </div>
+
+            <div class="hero-title">
+                Jelajah Curah Hujan Jawa Barat
+            </div>
+
+            <div class="hero-subtitle">
+                Analisis Historis Curah Hujan
+                &nbsp;|&nbsp; Jawa Barat, Indonesia
+                &nbsp;|&nbsp; 2021–2025
+            </div>
+        </div>
+    </div>
+    """)
 )
 
 # =========================================================
@@ -514,31 +731,59 @@ if selected_page == "Ringkasan":
 
     st.markdown("### Gambaran Umum Data")
 
-    col1, col2, col3, col4 = st.columns(4)
+    station_total = df["station_id"].nunique()
+    district_total = df["district"].nunique()
+    valid_total = len(valid)
 
-    with col1:
-        st.metric(
-            "Jumlah Stasiun",
-            f"{df['station_id'].nunique():,}"
-        )
+    st.html(f"""
+        <div class="kpi-grid">
 
-    with col2:
-        st.metric(
-            "Kabupaten/Kota",
-            f"{df['district'].nunique():,}"
-        )
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon">
+                    <span class="kpi-emoji">&#128225;</span>
+                </div>
+                <div class="kpi-divider"></div>
+                <div>
+                    <div class="kpi-label">Jumlah Stasiun</div>
+                    <div class="kpi-value">{station_total:,}</div>
+                </div>
+            </div>
 
-    with col3:
-        st.metric(
-            "Observasi Valid",
-            f"{len(valid):,}"
-        )
+            <div class="kpi-card kpi-green">
+                <div class="kpi-icon">
+                    <span class="kpi-emoji">&#128205;</span>
+                </div>
+                <div class="kpi-divider"></div>
+                <div>
+                    <div class="kpi-label">Kabupaten/Kota</div>
+                    <div class="kpi-value">{district_total:,}</div>
+                </div>
+            </div>
 
-    with col4:
-        st.metric(
-            "Kelengkapan Data",
-            f"{completeness:.1f}%"
-        )
+            <div class="kpi-card kpi-purple">
+                <div class="kpi-icon">
+                    <span class="kpi-emoji">&#128451;</span>
+                </div>
+                <div class="kpi-divider"></div>
+                <div>
+                    <div class="kpi-label">Observasi Valid</div>
+                    <div class="kpi-value">{valid_total:,}</div>
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-yellow">
+                <div class="kpi-icon">
+                    <span class="kpi-emoji">&#128202;</span>
+                </div>
+                <div class="kpi-divider"></div>
+                <div>
+                    <div class="kpi-label">Kelengkapan Data</div>
+                    <div class="kpi-value">{completeness:.1f}%</div>
+                </div>
+            </div>
+
+        </div>
+        """)
 
     st.markdown("---")
 
@@ -1009,21 +1254,45 @@ elif selected_page == "Perbandingan Wilayah":
                     font=dict(color="#1E293B", size=12),
                     height=430,
                     showlegend=False,
-                    margin=dict(l=20, r=30, t=35, b=35),
-                    yaxis=dict(
-                        rangemode="tozero",
-                        gridcolor="#E2E8F0"
-                    ),
-                    xaxis_title="Kabupaten/Kota",
-                    yaxis_title="Rata-rata Curah Hujan (mm)",
+                    margin=dict(l=55, r=40, t=45, b=65),
+
                     xaxis=dict(
-                        tickfont=dict(
-                            size=15,
-                            color="#1E293B"
+                        title=dict(
+                            text="Kabupaten/Kota",
+                            font=dict(color="#1E293B", size=14)
                         ),
-                        title_font=dict(size=14)
+                        tickfont=dict(
+                            color="#1E293B",
+                            size=13
+                        ),
+                        showgrid=True,
+                        gridcolor="#D5DCE5",
+                        gridwidth=1,
+                        showline=True,
+                        linecolor="#64748B",
+                        linewidth=1,
+                        zeroline=False
                     ),
-                    yaxis_title_font=dict(size=14)
+
+                    yaxis=dict(
+                        title=dict(
+                            text="Rata-rata Curah Hujan (mm)",
+                            font=dict(color="#1E293B", size=14)
+                        ),
+                        tickfont=dict(
+                            color="#1E293B",
+                            size=12
+                        ),
+                        rangemode="tozero",
+                        showgrid=True,
+                        gridcolor="#D5DCE5",
+                        gridwidth=1,
+                        showline=True,
+                        linecolor="#64748B",
+                        linewidth=1,
+                        zeroline=True,
+                        zerolinecolor="#94A3B8"
+                    )
                 )
 
                 st.plotly_chart(
@@ -1368,22 +1637,47 @@ elif selected_page == "Tren Curah Hujan":
                 ),
                 height=470,
                 margin=dict(
-                    l=20,
-                    r=20,
+                    l=65,
+                    r=25,
                     t=30,
-                    b=20
+                    b=75
                 ),
-                xaxis_title="Bulan",
-                yaxis_title="Rata-rata Curah Hujan (mm)"
-            )
-
-            fig_trend.update_xaxes(
-                showgrid=False
-            )
-
-            fig_trend.update_yaxes(
-                gridcolor="#E2E8F0",
-                rangemode="tozero"
+                xaxis=dict(
+                    title=dict(
+                        text="Bulan",
+                        font=dict(color="#1E293B", size=14)
+                    ),
+                    tickfont=dict(
+                        color="#1E293B",
+                        size=11
+                    ),
+                    tickangle=-35,
+                    showgrid=True,
+                    gridcolor="#D5DCE5",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1
+                ),
+                yaxis=dict(
+                    title=dict(
+                        text="Rata-rata Curah Hujan (mm)",
+                        font=dict(color="#1E293B", size=14)
+                    ),
+                    tickfont=dict(
+                        color="#1E293B",
+                        size=12
+                    ),
+                    rangemode="tozero",
+                    showgrid=True,
+                    gridcolor="#D5DCE5",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1,
+                    zeroline=True,
+                    zerolinecolor="#94A3B8"
+                )
             )
 
             st.plotly_chart(
@@ -1776,19 +2070,44 @@ elif selected_page == "Hubungan Elevasi":
                 height=480,
                 showlegend=False,
                 coloraxis_showscale=False,
-                xaxis_title="Kelompok Elevasi Stasiun",
-                yaxis_title="Rata-rata Curah Hujan (mm)",
-                margin=dict(l=25, r=35, t=35, b=35)
-            )
+                margin=dict(l=65, r=40, t=45, b=65),
 
-            fig_elevation.update_xaxes(
-                tickfont=dict(size=11, color="#1E293B"),
-                showgrid=False
-            )
+                xaxis=dict(
+                    title=dict(
+                        text="Kelompok Elevasi Stasiun",
+                        font=dict(color="#1E293B", size=14)
+                    ),
+                    tickfont=dict(
+                        color="#1E293B",
+                        size=12
+                    ),
+                    showgrid=True,
+                    gridcolor="#D5DCE5",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1
+                ),
 
-            fig_elevation.update_yaxes(
-                gridcolor="#E2E8F0",
-                rangemode="tozero"
+                yaxis=dict(
+                    title=dict(
+                        text="Rata-rata Curah Hujan (mm)",
+                        font=dict(color="#1E293B", size=14)
+                    ),
+                    tickfont=dict(
+                        color="#1E293B",
+                        size=12
+                    ),
+                    rangemode="tozero",
+                    showgrid=True,
+                    gridcolor="#D5DCE5",
+                    gridwidth=1,
+                    showline=True,
+                    linecolor="#64748B",
+                    linewidth=1,
+                    zeroline=True,
+                    zerolinecolor="#94A3B8"
+                )
             )
 
             st.plotly_chart(
